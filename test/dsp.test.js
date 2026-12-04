@@ -1,15 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { demoRecording } from '../js/demo.js';
-import {
-  BAND_RANGE,
-  BANDS,
-  bandShares,
-  fft,
-  relativeBandPower,
-  timeStats,
-  welch,
-} from '../js/dsp.js';
+import { BAND_RANGE, BANDS, bandShares, fft, relativeBandPower, welch } from '../js/dsp.js';
 
 const sine = (frequency, fs, seconds) =>
   Float32Array.from({ length: fs * seconds }, (_, i) =>
@@ -107,46 +99,4 @@ test('the demo shows more alpha while its eyes are closed', () => {
 
 test('the demo is identical every time', () => {
   assert.deepEqual(demoRecording().channels, demoRecording().channels);
-});
-
-const channel = (label, values, unit = 'uV') => ({
-  label,
-  unit,
-  fs: 10,
-  data: Float32Array.from(values),
-});
-
-test('pools time statistics across EEG channels', () => {
-  const stats = timeStats([channel('C3', [1, 3]), channel('C4', [5, 7, 9, 11])]);
-  const all = [1, 3, 5, 7, 9, 11];
-  const mean = all.reduce((a, b) => a + b) / all.length;
-  const deviation = Math.sqrt(all.reduce((a, b) => a + (b - mean) ** 2, 0) / all.length);
-  assert.equal(stats.channels, 2);
-  assert.equal(stats.unit, 'uV');
-  assert.ok(Math.abs(stats.mean - mean) < 1e-9);
-  assert.ok(Math.abs(stats.deviation - deviation) < 1e-9);
-  assert.equal(stats.minimum, 1);
-  assert.equal(stats.maximum, 11);
-});
-
-test('names the quietest and loudest channels and counts flat ones', () => {
-  const stats = timeStats([
-    channel('Fz', [4, 4, 4]),
-    channel('Cz', [1, 2, 3]),
-    channel('Pz', [-50, 0, 50]),
-  ]);
-  assert.equal(stats.quietest.label, 'Cz');
-  assert.equal(stats.loudest.label, 'Pz');
-  assert.equal(stats.flat, 1);
-});
-
-test('leaves other signals and other units out of time statistics', () => {
-  const stats = timeStats([
-    channel('C3', [1, 2]),
-    channel('EOG left', [900, 900]),
-    channel('C4', [1000, 2000], 'mV'),
-  ]);
-  assert.equal(stats.channels, 1);
-  assert.equal(stats.maximum, 2);
-  assert.equal(timeStats([channel('EOG left', [1, 2])]), null);
 });

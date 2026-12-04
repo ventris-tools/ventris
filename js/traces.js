@@ -42,14 +42,6 @@ const MAX_WINDOW_SAMPLES = 2e7;
 // colour-blind readers in both themes. CONTRIBUTING.md has the rule.
 const EVENT_COLORS = 4;
 
-// The shortest stretch of time a zoom shows, in seconds. A spike still spans a good part of it.
-export const MIN_ZOOM = 0.2;
-
-// A drag shorter than this, in pixels, is a click. A drag can stray this far, or further
-// on a long one, up to the lock, and still zoom one way only.
-const BOX_MIN = 8;
-const BOX_LOCK = 20;
-
 const CURSOR_STEPS = 50;
 const CURSOR_KEYS = {
   ArrowLeft: [-1, 0],
@@ -159,22 +151,6 @@ export function sidewaysPixels({ deltaX, deltaY, deltaMode, shiftKey }, pageWidt
   return (deltaX || deltaY) * [1, LINE_PIXELS, pageWidth][deltaMode];
 }
 
-// Which ways a box drawn on the traces zooms. A flat box zooms time alone and a narrow one
-// channels alone, so a drag needn't be dead straight. Too small both ways, it was a click.
-export function zoomAxes(width, height) {
-  if (height < Math.min(Math.max(width * 0.6, BOX_MIN), BOX_LOCK)) {
-    return { time: width >= BOX_MIN, channels: false };
-  }
-  return { time: width >= Math.min(height * 0.6, BOX_LOCK), channels: true };
-}
-
-// The time a zoom shows, from the stretch a box covers. A short stretch widens about its
-// middle to the shortest zoom, and no zoom runs past either end of the recording.
-export function zoomSpan(from, to, duration) {
-  const length = Math.min(duration, Math.max(MIN_ZOOM, to - from));
-  return { start: clamp((from + to - length) / 2, 0, duration - length), length };
-}
-
 function cursorMark(className) {
   const mark = document.createElement('div');
   mark.className = className;
@@ -199,14 +175,13 @@ function lastInColumn(items, xOf) {
 }
 
 export class TraceView {
-  constructor(canvas, axis, onHover, onScroll, onZoom) {
+  constructor(canvas, axis, onHover, onScroll) {
     this.canvas = canvas;
     this.axis = axis;
     this.context = canvas.getContext('2d');
     this.axisContext = axis.getContext('2d');
     this.onHover = onHover;
     this.onScroll = onScroll;
-    this.onZoom = onZoom;
     this.recording = null;
     this.events = [];
     this.spreads = [];
@@ -214,7 +189,6 @@ export class TraceView {
     this.start = 0;
     this.length = 10;
     this.gain = 1;
-    this.firstRow = 0;
     this.rowCount = 0;
     this.width = 0;
     this.frameHeight = 0;
@@ -224,19 +198,17 @@ export class TraceView {
     this.gutter = 48;
     this.cursor = null;
     this.touchX = null;
-    this.drag = null;
     this.frame = 0;
 
     // The cursor is made of elements rather than drawn, so pointing at a trace redraws nothing.
-    // The canvas is see-through, so the row's shading can sit behind the traces. The box a
-    // drag draws is made the same way, in front of them all. The canvas covers only the rows
-    // near the view, so a spacer gives the frame the height of them all to scroll through.
+    // The canvas is see-through, so the row's shading can sit behind the traces. The canvas
+    // covers only the rows near the view, so a spacer gives the frame the height of them all
+    // to scroll through.
     this.rowMark = cursorMark('cursor-row');
     this.lineMark = cursorMark('cursor-line');
-    this.boxMark = cursorMark('zoom-box');
     this.space = document.createElement('div');
     canvas.before(this.rowMark);
-    canvas.after(this.lineMark, this.boxMark, this.space);
+    canvas.after(this.lineMark, this.space);
 
     const frame = canvas.parentElement;
     new ResizeObserver(() => {
@@ -255,24 +227,17 @@ export class TraceView {
     new MutationObserver(() => this.schedule()).observe(document.documentElement, {
       attributeFilter: ['data-theme'],
     });
-    canvas.addEventListener('pointerdown', (event) => {
-      this.touch(event);
-      this.press(event);
-    });
+    canvas.addEventListener('pointerdown', (event) => this.touch(event));
     canvas.addEventListener('pointermove', (event) => {
       this.touch(event);
       this.hover(event);
-      this.stretch(event);
     });
     canvas.addEventListener('pointerleave', () => this.leave());
-    canvas.addEventListener('pointerup', () => {
+    const lift = () => {
       this.touchX = null;
-      this.release();
-    });
-    canvas.addEventListener('pointercancel', () => {
-      this.touchX = null;
-      this.endDrag();
-    });
+    };
+    canvas.addEventListener('pointerup', lift);
+    canvas.addEventListener('pointercancel', lift);
     canvas.addEventListener('focus', () => {
       if (!canvas.matches(':focus-visible')) return;
       if (this.cursor) this.report(true);
@@ -294,18 +259,16 @@ export class TraceView {
     channels.forEach(({ data }, row) => {
       levels.set(data, { spread: this.spreads[row], level: this.baselines[row] });
     });
-    this.firstRow = 0;
     this.rowCount = recording.channels.length;
     this.cursor = null;
     this.onHover(null);
-    this.endDrag();
     this.measure();
     // Not a draw yet: the window it would show belongs to the last recording. setView draws.
     this.layout();
   }
 
   // Draws other samples for the same channels, such as filtered ones, and leaves the window,
-  // the rows, the scroll and the cursor as they are. The cursor reads its new value quietly,
+  // the scroll and the cursor as they are. The cursor reads its new value quietly,
   // since nothing the reader did moved it.
   setSignals(channels) {
     this.recording = { ...this.recording, channels };
@@ -324,31 +287,13 @@ export class TraceView {
     return Math.min(this.rowCount, Math.ceil(this.canvasHeight / this.rowHeight) + 1);
   }
 
-  // Rows are the run of channels on screen, as { first, count }, or null for all of them.
-  setView(start, length, gain, rows = null) {
+  setView(start, length, gain) {
     this.start = start;
     this.length = length;
     this.gain = gain;
-    const first = rows ? rows.first : 0;
-    const count = rows ? rows.count : this.recording.channels.length;
-    if (first !== this.firstRow || count !== this.rowCount) this.showRows(first, count);
     // The traces moved under a cursor that stayed still, so it points at something new.
     if (this.cursor) this.report(document.activeElement === this.canvas);
     this.schedule();
-  }
-
-  // The rows on screen share the frame's height between them, so fewer rows means taller
-  // traces. Coming back out, the rows that were zoomed in on stay in view.
-  showRows(first, count) {
-    const previous = this.firstRow;
-    this.firstRow = first;
-    this.rowCount = count;
-    this.endDrag();
-    const { cursor } = this;
-    if (cursor && (cursor.row < first || cursor.row >= first + count)) this.leave();
-    this.layout();
-    this.canvas.parentElement.scrollTop = Math.max(0, previous - first) * this.rowHeight;
-    this.placeCanvas();
   }
 
   secondsFor(pixels) {
@@ -451,12 +396,12 @@ export class TraceView {
   // The channels with any part from top to bottom of the plot, each with its index in the
   // recording and the middle of its row.
   rows(top, bottom) {
-    const { firstRow, rowHeight } = this;
+    const { rowHeight } = this;
     const from = Math.max(0, Math.floor(top / rowHeight));
     const to = Math.min(this.rowCount, Math.ceil(bottom / rowHeight));
-    return this.recording.channels.slice(firstRow + from, firstRow + to).map((channel, index) => ({
+    return this.recording.channels.slice(from, to).map((channel, index) => ({
       channel,
-      row: firstRow + from + index,
+      row: from + index,
       middle: (from + index + 0.5) * rowHeight,
     }));
   }
@@ -498,77 +443,7 @@ export class TraceView {
       this.leave();
       return;
     }
-    this.moveCursor(x, this.firstRow + slot, false);
-  }
-
-  // Where a pointer is on the plot, kept inside it so that a drag can run off the edge.
-  pointAt({ clientX, clientY }) {
-    const box = this.canvas.getBoundingClientRect();
-    return {
-      x: clamp(clientX - box.left - this.gutter, 0, this.plotWidth()),
-      y: clamp(this.plotY(clientY, box), 0, this.plotHeight() - 1),
-    };
-  }
-
-  // A mouse or pen dragged across the traces draws a box to zoom to. A finger scrolls instead.
-  press(event) {
-    if (!this.recording || event.pointerType === 'touch' || event.button !== 0) return;
-    const point = this.pointAt(event);
-    this.drag = { from: point, to: point };
-    // Keeps the drag going when it leaves the canvas.
-    this.canvas.setPointerCapture(event.pointerId);
-  }
-
-  stretch(event) {
-    if (!this.drag) return;
-    this.drag.to = this.pointAt(event);
-    this.showBox();
-  }
-
-  // What a drag zooms to: a stretch of the plot in pixels and a run of rows on screen.
-  box() {
-    const { from, to } = this.drag;
-    const { time, channels } = zoomAxes(Math.abs(to.x - from.x), Math.abs(to.y - from.y));
-    const slot = (y) => Math.floor(y / this.rowHeight);
-    return {
-      time,
-      channels,
-      left: time ? Math.min(from.x, to.x) : 0,
-      right: time ? Math.max(from.x, to.x) : this.plotWidth(),
-      top: channels ? slot(Math.min(from.y, to.y)) : 0,
-      bottom: channels ? slot(Math.max(from.y, to.y)) : this.rowCount - 1,
-    };
-  }
-
-  // The box shows what letting go will zoom to, whole rows and all.
-  showBox() {
-    const box = this.drag && this.box();
-    const { boxMark, rowHeight } = this;
-    boxMark.hidden = !box || !(box.time || box.channels);
-    if (boxMark.hidden) return;
-    boxMark.style.left = `${this.gutter + box.left}px`;
-    boxMark.style.width = `${box.right - box.left}px`;
-    boxMark.style.top = `${box.top * rowHeight}px`;
-    boxMark.style.height = `${(box.bottom - box.top + 1) * rowHeight}px`;
-  }
-
-  release() {
-    if (!this.drag) return;
-    const box = this.box();
-    this.endDrag();
-    const count = box.bottom - box.top + 1;
-    // A box over every row on screen leaves the rows as they are.
-    const rows = count < this.rowCount ? { first: this.firstRow + box.top, count } : null;
-    const timeAt = (x) => this.start + this.secondsFor(x);
-    const span = box.time
-      ? zoomSpan(timeAt(box.left), timeAt(box.right), this.recording.duration)
-      : null;
-    if (span || rows) this.onZoom(span, rows);
-  }
-
-  endDrag() {
-    this.drag = null;
-    this.showBox();
+    this.moveCursor(x, slot, false);
   }
 
   moveCursor(x, row, announce) {
@@ -583,7 +458,7 @@ export class TraceView {
     lineMark.hidden = !cursor;
     if (!cursor) return;
     rowMark.style.left = `${gutter}px`;
-    rowMark.style.top = `${(cursor.row - this.firstRow) * rowHeight}px`;
+    rowMark.style.top = `${cursor.row * rowHeight}px`;
     rowMark.style.width = `${this.plotWidth()}px`;
     rowMark.style.height = `${rowHeight}px`;
     lineMark.style.left = `${Math.round(gutter + cursor.x)}px`;
@@ -612,31 +487,24 @@ export class TraceView {
   placeCursor() {
     if (!this.recording || this.cursor) return;
     const slot = Math.ceil(this.canvas.parentElement.scrollTop / this.rowHeight);
-    this.moveCursor(this.plotWidth() / 2, this.firstRow + slot, true);
+    this.moveCursor(this.plotWidth() / 2, slot, true);
   }
 
   keydown(event) {
-    // Escape drops a drag under way. Without one, it is left to undo the zoom.
-    if (event.key === 'Escape' && this.drag) {
-      event.preventDefault();
-      this.endDrag();
-      return;
-    }
     const move = CURSOR_KEYS[event.key];
     if (!move || !this.recording) return;
     event.preventDefault();
     this.placeCursor();
     const plotWidth = this.plotWidth();
     const x = clamp(this.cursor.x + (move[0] * plotWidth) / CURSOR_STEPS, 0, plotWidth);
-    const lastRow = this.firstRow + this.rowCount - 1;
-    const row = clamp(this.cursor.row + move[1], this.firstRow, lastRow);
+    const row = clamp(this.cursor.row + move[1], 0, this.rowCount - 1);
     this.moveCursor(x, row, true);
     this.reveal(row);
   }
 
   reveal(row) {
     const frame = this.canvas.parentElement;
-    const top = (row - this.firstRow) * this.rowHeight;
+    const top = row * this.rowHeight;
     const bottom = top + this.rowHeight;
     if (top < frame.scrollTop) frame.scrollTop = top;
     else if (bottom > frame.scrollTop + frame.clientHeight) {

@@ -129,16 +129,11 @@ canvas { display: block; }
    It covers only the rows near the view, and traces.js moves it down the frame as it scrolls. */
 .traces { position: absolute; top: 0; left: 0; touch-action: pan-y; cursor: crosshair; }
 
-.cursor-row, .cursor-line, .zoom-box { position: absolute; top: 0; pointer-events: none; }
+.cursor-row, .cursor-line { position: absolute; top: 0; pointer-events: none; }
 
 .cursor-row { background: var(--grid); }
 
 .cursor-line { width: 1px; background: var(--accent); }
-
-.zoom-box {
-  border: 1px solid var(--accent);
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
-}
 
 /* The frame clips anything outside it, so the ring sits inside the canvas. */
 .traces:focus-visible { outline-offset: -2px; }
@@ -379,7 +374,7 @@ select {
 
 .button:disabled { color: var(--ink-2); cursor: not-allowed; opacity: 0.6; }
 
-.open-recording, .reset-zoom {
+.open-recording {
   min-height: 34px;
   padding: 0 8px;
   font-size: var(--text-sm);

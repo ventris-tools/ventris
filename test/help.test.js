@@ -16,12 +16,6 @@ test('holds the explanations that the viewer leaves out', () => {
   assert.match(text, /compare shapes rather than heights/);
 });
 
-test('explains how to zoom and how to undo it', () => {
-  assert.match(text, /Drag a box across the traces/);
-  assert.match(text, /Double-click the traces/);
-  assert.ok(document.getElementById('zoom'));
-});
-
 test('names the band range the viewer measures', () => {
   assert.ok(text.includes(`${BAND_RANGE} power`));
 });
@@ -60,6 +54,6 @@ test('every icon in use is defined on the page', () => {
 test('explains the display filter, and what it leaves as recorded', () => {
   assert.ok(document.getElementById('filters'));
   assert.match(text, /The file never changes/);
-  assert.match(text, /describe the file as recorded/);
+  assert.match(text, /describes the file as recorded/);
   assert.doesNotMatch(text, /doesn't filter/);
 });

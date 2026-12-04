@@ -66,12 +66,6 @@ async function open(name, buffer = edf()) {
   await wait(0);
 }
 
-// The time figures wait for their section to open, which tells the page in a task of its own.
-async function openTimes() {
-  $('time-domain').open = true;
-  await wait(0);
-}
-
 const press = (target, key) =>
   target.dispatchEvent(
     new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
@@ -210,29 +204,10 @@ test('offers the demo only while something else is open', async () => {
   assert.equal($('position-text').textContent, '0:13 to 0:23');
 });
 
-test('captions the bands and the time figures with what they cover', async () => {
+test('captions the bands with what they cover', async () => {
   const caption = '1 to 30 Hz · 8 EEG channels';
   await until(() => $('band-note').textContent === caption);
   assert.equal($('band-note').textContent, caption);
-  await openTimes();
-  assert.equal($('time-note').textContent, 'Whole file · 8 EEG channels');
-});
-
-test('works out the time figures only once their section is opened, once per recording', async (t) => {
-  $('time-domain').open = false;
-  await wait(0);
-  await open('closed.edf');
-  assert.equal($('time-rows').children.length, 0);
-  assert.equal($('time-note').textContent, '');
-  await openTimes();
-  assert.equal($('time-note').textContent, 'Whole file · 1 EEG channel');
-  const filled = t.mock.method($('time-rows'), 'replaceChildren');
-  $('time-domain').open = false;
-  await wait(0);
-  await openTimes();
-  assert.equal(filled.mock.callCount(), 0);
-  $('open-recording').click();
-  $('show-demo').click();
 });
 
 test('a change of trace size measures no bands again, and a move does', async (t) => {
@@ -303,105 +278,6 @@ test('stops the trace size at its limits', () => {
   assert.equal($('gain-up').disabled, false);
 });
 
-const pointer = (type, clientX, clientY) =>
-  $('traces').dispatchEvent(new window.MouseEvent(type, { clientX, clientY, bubbles: true }));
-
-// Rows of the demo are 75 pixels high, and the plot starts well before 300 pixels in.
-function dragBox([x0, y0], [x1, y1]) {
-  pointer('pointerdown', x0, y0);
-  pointer('pointermove', x1, y1);
-  pointer('pointerup', x1, y1);
-}
-
-function slideTo(seconds) {
-  $('position').value = String(seconds);
-  $('position').dispatchEvent(new window.Event('input', { bubbles: true }));
-}
-
-const shownLength = () => 60 - Number($('position').max);
-
-test('a box drawn on the traces zooms to its time and channels, and a double-click undoes it', () => {
-  slideTo(20);
-  dragBox([300, 80], [500, 230]);
-  const label = $('traces').getAttribute('aria-label');
-  assert.match(label, /^Traces for 3 of 8 channels, from 0:2\d\.\d to 0:2\d\.\d\./);
-  assert.match(label, /Escape undoes the zoom/);
-  assert.match($('position-text').textContent, /^0:2\d\.\d to 0:2\d\.\d$/);
-  assert.ok(shownLength() < 5);
-  assert.equal($('reset-zoom').hidden, false);
-  assert.equal($('window').value, 'zoomed');
-  assert.equal($('window').selectedOptions[0].text, 'Zoomed');
-
-  $('traces').dispatchEvent(new window.MouseEvent('dblclick', { bubbles: true }));
-  assert.equal($('position-text').textContent, '0:20 to 0:30');
-  assert.match($('traces').getAttribute('aria-label'), /^Traces for 8 channels, from 0:20 to 0:30/);
-  assert.doesNotMatch($('traces').getAttribute('aria-label'), /Escape/);
-  assert.equal($('reset-zoom').hidden, true);
-  assert.equal($('window').value, '10');
-  assert.ok(![...$('window').options].some(({ value }) => value === 'zoomed'));
-});
-
-test('a zoom within a zoom still goes back to the window it began in', () => {
-  slideTo(20);
-  dragBox([300, 80], [700, 380]);
-  dragBox([350, 10], [500, 12]);
-  assert.match($('traces').getAttribute('aria-label'), /^Traces for 5 of 8 channels/);
-  $('reset-zoom').click();
-  assert.equal($('position-text').textContent, '0:20 to 0:30');
-});
-
-test('a zoom moved off its window comes back centred on what was on screen', () => {
-  slideTo(20);
-  dragBox([300, 100], [500, 100]);
-  for (let i = 0; i < 6; i += 1) press($('traces'), 'PageUp');
-  const start = Number($('position').value);
-  const middle = start + shownLength() / 2;
-  assert.ok(start > 30);
-  assert.equal(press($('traces'), 'Escape'), false);
-  assert.ok(Math.abs(Number($('position').value) + 5 - middle) < 1e-9);
-  assert.equal($('reset-zoom').hidden, true);
-  assert.equal(press($('traces'), 'Escape'), true);
-});
-
-test('Escape drops a drag under way before it undoes a zoom', () => {
-  slideTo(20);
-  dragBox([300, 100], [500, 100]);
-  const zoomed = $('position-text').textContent;
-  pointer('pointerdown', 300, 80);
-  pointer('pointermove', 500, 380);
-  press($('traces'), 'Escape');
-  pointer('pointerup', 500, 380);
-  assert.equal($('position-text').textContent, zoomed);
-  assert.equal($('reset-zoom').hidden, false);
-  press($('traces'), 'Escape');
-  assert.equal($('reset-zoom').hidden, true);
-});
-
-test('choosing a window ends a zoom', () => {
-  slideTo(20);
-  dragBox([300, 80], [500, 230]);
-  $('window').value = '30';
-  $('window').dispatchEvent(new window.Event('change'));
-  assert.equal(shownLength(), 30);
-  assert.equal($('reset-zoom').hidden, true);
-  assert.match($('traces').getAttribute('aria-label'), /^Traces for 8 channels/);
-  $('window').value = '10';
-  $('window').dispatchEvent(new window.Event('change'));
-});
-
-test('opening a recording ends a zoom', async () => {
-  dragBox([300, 80], [500, 230]);
-  await open('night.edf');
-  assert.equal($('reset-zoom').hidden, true);
-  assert.equal($('window').value, '10');
-  assert.match(
-    $('traces').getAttribute('aria-label'),
-    /^Traces for 1 channel, from 0:00 to 0:10\./,
-  );
-  $('open-recording').click();
-  $('show-demo').click();
-});
-
 test('opens an EDF file, resets the view and hides the empty annotation list', async () => {
   await open('night.edf');
   assert.equal($('recording-name').textContent, 'night.edf');
@@ -428,8 +304,6 @@ test('gives the real reason when bands cannot be measured', async () => {
   await open('belts.edf', buildEdf([{ label: 'Abdomen', samples: 256 }], { records: 10 }));
   await wait(80);
   assert.equal($('band-note').textContent, 'This recording has no EEG channels to measure.');
-  await openTimes();
-  assert.equal($('time-note').textContent, 'This recording has no EEG channels to measure.');
 });
 
 test('a move drops the band measurement under way, so only the latest one shows', async (t) => {
@@ -720,8 +594,6 @@ test('a filter changes what is drawn and measured, and says so', async () => {
   );
   await until(() => $('band-note').textContent.endsWith(', filtered'));
   assert.equal($('band-note').textContent, '1 to 30 Hz · 1 EEG channel, filtered');
-  await openTimes();
-  assert.equal($('time-note').textContent, 'Whole file · 1 EEG channel · as recorded');
 });
 
 test('shows the raw signal from its button or R, and leaves Cmd+R to the browser', async () => {
@@ -730,7 +602,6 @@ test('shows the raw signal from its button or R, and leaves Cmd+R to the browser
   assert.equal($('show-raw').getAttribute('aria-pressed'), 'true');
   assert.equal(status().textContent, 'Raw · filter paused');
   assert.ok(reading() > 20);
-  assert.equal($('time-note').textContent, 'Whole file · 1 EEG channel');
   await until(() => !$('band-note').textContent.endsWith(', filtered'));
 
   pressWith($('traces'), 'r', { repeat: true });
@@ -770,7 +641,6 @@ test('undoes and redoes filter changes from the keyboard, but not in the dialog'
   await until(() => status().hidden);
   assert.equal($('highpass').value, '');
   assert.equal($('show-raw').disabled, true);
-  assert.equal($('time-note').textContent, 'Whole file · 1 EEG channel');
 
   pressWith(document.body, 'Z', { ctrlKey: true, shiftKey: true });
   await settled();

@@ -1,8 +1,8 @@
 import { DEMO_START, demoRecording } from './demo.js';
-import { BAND_RANGE, BANDS, bandShares, timeStats } from './dsp.js';
+import { BAND_RANGE, BANDS, bandShares } from './dsp.js';
 import { filterRecording } from './filters.js';
 import { amount, count, decimalsFor, formatClock } from './format.js';
-import { infoGroups, timeRows } from './info.js';
+import { infoGroups } from './info.js';
 import { describe, isOff, record, redo, startHistory, STEPS, undo } from './steps.js';
 import {
   clamp,
@@ -60,7 +60,6 @@ const tracePanel = canvas.closest('.trace-panel');
 const position = $('position');
 const positionText = $('position-text');
 const windowSelect = $('window');
-const resetButton = $('reset-zoom');
 const gainDown = $('gain-down');
 const gainUp = $('gain-up');
 const readout = $('readout');
@@ -69,16 +68,11 @@ const bandBody = $('band-rows');
 const bandNote = $('band-note');
 const annotationSection = $('annotations');
 const annotationList = $('annotation-list');
-const timeSection = $('time-domain');
-const timeList = $('time-rows');
-const timeNote = $('time-note');
 const filterChoices = $('filter-choices');
 const rawButton = $('show-raw');
 const filterStatus = $('filter-status');
 
-// The window is the length chosen in the list, and length is how much is on screen, which a
-// zoom shortens. Rows are the channels a zoom keeps, or null for all of them. A zoom keeps
-// where its window started, to go back to.
+// length is how much of the recording is on screen, in seconds.
 //
 // filters is the history of the display filter's settings, which carries over to the next
 // recording. processed is the recording filtered with them, once it's ready, and raw says the
@@ -88,9 +82,6 @@ const state = {
   recording: null,
   start: 0,
   length: PREFERRED_WINDOW,
-  window: PREFERRED_WINDOW,
-  rows: null,
-  zoom: null,
   gain: 1,
   filters: startHistory(),
   raw: false,
@@ -101,12 +92,9 @@ const state = {
 };
 let bandTimer = 0;
 let bandRun = 0;
-// What the band shares were last measured over, so that a change of trace size or of the
-// rows in view measures nothing again.
+// What the band shares were last measured over, so that a change of trace size measures
+// nothing again.
 let measured = {};
-// The recording whose time figures are shown, if any, and how many channels they cover.
-let timed = null;
-let timedChannels = null;
 // Counts filter runs, so that one overtaken by a newer change or recording gives up.
 let filterRun = 0;
 let progressTimer = 0;
@@ -157,18 +145,7 @@ function moveTo(time) {
 // Sideways scrolling moves through time, one pixel of trace per pixel scrolled.
 const scrollTime = (pixels) => moveTo(state.start + view.secondsFor(pixels));
 
-// A box drawn on the traces zooms to the time and the channels inside it.
-function zoomTo(span, rows) {
-  state.zoom ??= { home: state.start };
-  if (span) {
-    state.start = span.start;
-    state.length = span.length;
-  }
-  if (rows) state.rows = rows;
-  fitSlider();
-}
-
-const view = new TraceView(canvas, $('axis'), showHover, scrollTime, zoomTo);
+const view = new TraceView(canvas, $('axis'), showHover, scrollTime);
 
 // One list for each filter setting, with Off first.
 const filterSelects = STEPS.map(({ key, label, choices }) => {
@@ -190,10 +167,6 @@ const filterSelects = STEPS.map(({ key, label, choices }) => {
   filterChoices.append(choice);
   return { key, select };
 });
-
-// The list shows this while zoomed. It can't be chosen, so choosing any window ends the zoom.
-const zoomOption = new Option('Zoomed', 'zoomed');
-zoomOption.disabled = true;
 
 const bandRows = BANDS.map(({ name, low, high }) => {
   const row = document.createElement('tr');
@@ -237,32 +210,6 @@ function showDetails(recording) {
   fillRows($('info-channels'), channels);
   fillRows($('info-filters'), filters);
   $('channel-names').textContent = recording.channels.map(({ label }) => label).join(', ');
-  timed = null;
-  fillRows(timeList, []);
-  timeNote.textContent = '';
-  showTimes();
-}
-
-// The time figures read every sample in the file, which holds the page for a long recording,
-// and their section starts closed, so they wait until it's open. They describe the file, so
-// they say so while a filter changes what's drawn.
-function showTimes() {
-  const { recording } = state;
-  if (!timeSection.open || timed === recording) return;
-  timed = recording;
-  const stats = timeStats(recording.channels);
-  fillRows(timeList, stats ? timeRows(stats) : []);
-  timedChannels = stats ? stats.channels : null;
-  showTimeNote();
-}
-
-function showTimeNote() {
-  if (timed !== state.recording) return;
-  const recorded = onScreen() === state.recording ? '' : ' · as recorded';
-  timeNote.textContent =
-    timedChannels === null
-      ? BAND_PROBLEMS['no-eeg']
-      : `Whole file · ${count(timedChannels, 'EEG channel')}${recorded}`;
 }
 
 function annotationButton({ time, text }, color) {
@@ -331,23 +278,11 @@ async function updateBands() {
   if (result) showBands(result, shown !== state.recording);
 }
 
-function showZoom() {
-  const zoomed = state.zoom !== null;
-  resetButton.hidden = !zoomed;
-  if (zoomed) windowSelect.add(zoomOption);
-  else zoomOption.remove();
-  windowSelect.value = zoomed ? zoomOption.value : String(state.window);
-}
-
 function refresh() {
-  const { recording, start, length, gain, rows, zoom } = state;
+  const { recording, start, length, gain } = state;
   const end = Math.min(recording.duration, start + length);
-  // A short zoom needs tenths of a second to say where it is.
-  const decimals = zoom && length < 60 ? 1 : 0;
-  const text = `${formatClock(start, decimals)} to ${formatClock(end, decimals)}`;
-  const total = count(recording.channels.length, 'channel');
-  const shown = rows ? `${rows.count} of ${total}` : total;
-  const zoomed = zoom ? ' Escape undoes the zoom.' : '';
+  const text = `${formatClock(start)} to ${formatClock(end)}`;
+  const shown = count(recording.channels.length, 'channel');
   const filter = filterText();
   const filtered = filter
     ? ` ${filter.replace(/…$/, '')}. R switches between filtered and raw.`
@@ -356,10 +291,9 @@ function refresh() {
   position.setAttribute('aria-valuetext', text);
   canvas.setAttribute(
     'aria-label',
-    `Traces for ${shown}, from ${text}.${filtered} Arrow keys read values, and Page Up and Page Down move a window at a time.${zoomed} Band shares are in the table.`,
+    `Traces for ${shown}, from ${text}.${filtered} Arrow keys read values, and Page Up and Page Down move a window at a time. Band shares are in the table.`,
   );
-  showZoom();
-  view.setView(start, length, gain, rows);
+  view.setView(start, length, gain);
   // Bands depend only on the samples drawn and the stretch of them on screen.
   const drawn = onScreen();
   if (measured.recording === drawn && measured.start === start && measured.length === length) {
@@ -381,22 +315,11 @@ function fitSlider() {
   refresh();
 }
 
-// Shows a window of the chosen length with every channel, which ends any zoom. Coming out of
-// a zoom, that's the window the zoom began in, unless the view has since moved off it, when
-// the window centres on what was on screen.
+// Shows a window of the chosen length.
 function setWindow(seconds) {
-  const { recording, start, length, zoom } = state;
-  state.window = Math.min(seconds, recording.duration);
-  if (zoom) {
-    const inside = start >= zoom.home && start + length <= zoom.home + state.window;
-    state.start = inside ? zoom.home : start + (length - state.window) / 2;
-  }
-  Object.assign(state, { length: state.window, rows: null, zoom: null });
+  state.length = Math.min(seconds, state.recording.duration);
+  windowSelect.value = String(state.length);
   fitSlider();
-}
-
-function resetZoom() {
-  if (state.zoom) setWindow(state.window);
 }
 
 function updateGainButtons() {
@@ -419,8 +342,6 @@ function show(recording, name, { start = 0, levels } = {}) {
     recording,
     start,
     gain: 1,
-    rows: null,
-    zoom: null,
     raw: false,
     processed: null,
     filtering: !isOff(state.filters.present),
@@ -465,7 +386,6 @@ function showFilters() {
   // A narrow screen cuts the line short, so pointing at it gives the whole of it.
   filterStatus.title = text;
   filterStatus.hidden = !text;
-  showTimeNote();
 }
 
 // Draws whichever samples are on screen now, and says so.
@@ -644,22 +564,13 @@ position.addEventListener('input', () => {
   refresh();
 });
 windowSelect.addEventListener('change', () => setWindow(Number(windowSelect.value)));
-resetButton.addEventListener('click', resetZoom);
 rawButton.addEventListener('click', toggleRaw);
-timeSection.addEventListener('toggle', showTimes);
-canvas.addEventListener('dblclick', resetZoom);
 
 // Page keys follow the slider convention, where Page Up means later. The canvas keeps the
-// arrow keys for its cursor, so on the slider alone they step a tenth of a window. Escape
-// undoes a zoom, once the canvas has let go of any drag under way.
+// arrow keys for its cursor, so on the slider alone they step a tenth of a window.
 tracePanel.addEventListener('keydown', (event) => {
   const { recording, start, length } = state;
   if (!recording || event.defaultPrevented) return;
-  if (event.key === 'Escape' && state.zoom) {
-    event.preventDefault();
-    resetZoom();
-    return;
-  }
   // R alone: with Cmd or Ctrl it reloads the page, which the browser should still do. Held
   // down, it would flicker between the two.
   if (event.key.toLowerCase() === 'r' && !event.metaKey && !event.ctrlKey && !event.altKey) {

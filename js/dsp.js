@@ -33,36 +33,6 @@ export function signalStats(data) {
   return { mean, squares, minimum, maximum, deviation: Math.sqrt(squares / data.length) };
 }
 
-// Amplitude across the whole recording, pooled over the EEG channels that share the
-// first one's unit. Returns null when there are no EEG channels.
-export function timeStats(channels) {
-  const eeg = channels.filter(isEeg);
-  if (eeg.length === 0) return null;
-  const { unit } = eeg[0];
-
-  const measured = eeg
-    .filter((channel) => channel.unit === unit)
-    .map(({ label, data }) => ({ label, count: data.length, ...signalStats(data) }))
-    .sort((a, b) => a.deviation - b.deviation);
-
-  const total = measured.reduce((sum, { count }) => sum + count, 0);
-  const mean = measured.reduce((sum, c) => sum + c.mean * c.count, 0) / total;
-  const squares = measured.reduce((sum, c) => sum + c.squares + c.count * (c.mean - mean) ** 2, 0);
-  const moving = measured.filter(({ deviation }) => deviation > 0);
-
-  return {
-    unit,
-    channels: measured.length,
-    mean,
-    deviation: Math.sqrt(squares / total),
-    minimum: Math.min(...measured.map((c) => c.minimum)),
-    maximum: Math.max(...measured.map((c) => c.maximum)),
-    quietest: moving[0] ?? null,
-    loudest: moving.at(-1) ?? null,
-    flat: measured.length - moving.length,
-  };
-}
-
 const hannCache = new Map();
 
 // The periodic form, which spectral analysis uses and SciPy's welch defaults to.

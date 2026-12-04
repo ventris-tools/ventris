@@ -2,7 +2,7 @@
 // groups of MNE's summary of a recording: general, acquisition, channels, filters.
 
 import { channelType } from './channels.js';
-import { amount, decimalsFor, formatClock, unitLabel } from './format.js';
+import { formatClock, unitLabel } from './format.js';
 
 const UNKNOWN = 'Unknown';
 const HANDS = { 1: 'Right', 2: 'Left', 3: 'Ambidextrous' };
@@ -60,20 +60,4 @@ export function infoGroups({ channels, duration, format, info, annotations }) {
       ...optional('Notch', info.notch === null ? null : hertz(info.notch)),
     ],
   };
-}
-
-export function timeRows({ unit, mean, deviation, minimum, maximum, quietest, loudest, flat }) {
-  const decimals = decimalsFor(maximum - minimum);
-  const measure = (value) => amount(value, unit, decimals);
-  const channel = (found) => found && `${found.label} ${measure(found.deviation)}`;
-  return [
-    ['Mean', measure(mean)],
-    ['Minimum', measure(minimum)],
-    ['Maximum', measure(maximum)],
-    ['Peak to peak', measure(maximum - minimum)],
-    ['Overall SD', measure(deviation)],
-    ...optional('Lowest SD', channel(quietest)),
-    ...optional('Highest SD', channel(loudest)),
-    ['Flat channels', String(flat)],
-  ];
 }

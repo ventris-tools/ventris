@@ -49,7 +49,6 @@
         <ul>
           <li><a href="#traces">Read the traces</a></li>
           <li><a href="#moving">Move through</a></li>
-          <li><a href="#zoom">Zoom in</a></li>
           <li><a href="#filters">Display filter</a></li>
           <li><a href="#keyboard">Keyboard</a></li>
         </ul>
@@ -59,7 +58,6 @@
         <ul>
           <li><a href="#bands">Frequency bands</a></li>
           <li><a href="#annotations">Annotations</a></li>
-          <li><a href="#time-domain">Time domain</a></li>
           <li><a href="#info">Info</a></li>
         </ul>
       </div>
@@ -114,12 +112,6 @@
       </tbody>
     </table>
 
-    <h2 id="zoom">Zoom in</h2>
-    <p>Drag a box across the traces with the mouse to zoom to that stretch of time and those channels. The channels you keep share the height of the view, so their traces grow.</p>
-    <p>A flat drag zooms time alone, and a tall, narrow drag zooms channels alone. Drag down the channel names to pick channels.</p>
-    <p>While you're zoomed, the slider, swipes and keys move through time as usual, and the Window list says Zoomed.</p>
-    <p>Double-click the traces, press <kbd>Escape</kbd> or select Reset zoom to see the whole window and every channel again. If you haven't moved, you're back where you started.</p>
-
     <h2 id="filters">Display filter</h2>
     <p>The Display filter lists filter the traces as they're drawn. The file never changes, and the line under the traces says which filters are on.</p>
     <table>
@@ -132,7 +124,7 @@
     </table>
     <p>Each filter runs forwards and then backwards, so nothing shifts in time and peaks stay under their annotations. Running twice halves the signal at the cutoff frequency, as MNE-Python's IIR filters do. The high-pass and low-pass are second-order Butterworth filters, and the notch is the one SciPy's <code>iirnotch</code> makes, with a Q of 30.</p>
     <p>Channels from sensors, such as triggers, breathing belts and oximeters, stay as recorded, and the line under the traces says how many. A filter too close to half a channel's sample rate is left out for that channel.</p>
-    <p>The traces, their ± figures, the value you point at and the frequency bands follow the filter. The time domain figures and Info describe the file as recorded.</p>
+    <p>The traces, their ± figures, the value you point at and the frequency bands follow the filter. Info describes the file as recorded.</p>
     <p>Filters stay on when you open another recording. Undo a change of filter with <kbd>Ctrl</kbd> <kbd>Z</kbd>, or <kbd>Cmd</kbd> <kbd>Z</kbd> on a Mac, and redo it by adding <kbd>Shift</kbd>.</p>
     <p>Gaps in a recording are filtered as if they weren't there, so a filter can ring for a few seconds after one. A recording with more than 150 million samples to filter stays raw.</p>
 
@@ -144,7 +136,6 @@
         <tr><th scope="row"><kbd>Home</kbd> <kbd>End</kbd></th><td>Go to the start or the end.</td></tr>
         <tr><th scope="row">Arrow keys on the traces</th><td>Move the cursor to read values: left and right through time, up and down between channels.</td></tr>
         <tr><th scope="row">Arrow keys on the slider</th><td>Move a tenth of a window.</td></tr>
-        <tr><th scope="row"><kbd>Escape</kbd></th><td>Undo a zoom.</td></tr>
         <tr><th scope="row"><kbd>R</kbd></th><td>Switch between the filtered and the raw traces.</td></tr>
         <tr><th scope="row"><kbd>Ctrl</kbd> <kbd>Z</kbd></th><td>Undo a change of filter, from anywhere on the page. Add <kbd>Shift</kbd> to redo. On a Mac, use <kbd>Cmd</kbd>.</td></tr>
       </tbody>
@@ -159,16 +150,6 @@
     <h2 id="annotations">Annotations</h2>
     <p>Annotations in an EDF+ file appear on the time axis. Select one in the list to jump to it.</p>
     <p>The four commonest kinds of annotation each get a colour, on the traces and in the list. The colours stay apart for colour-blind readers too. Any further kinds are grey, and every annotation keeps its name.</p>
-
-    <h2 id="time-domain">Time domain</h2>
-    <p>These figures cover the whole recording as recorded, pooled across the EEG channels. The line under them says how many, and says "as recorded" while a display filter is on. EEG channels in a different unit from the first one are left out.</p>
-    <table>
-      <tbody>
-        <tr><th scope="row">Overall SD</th><td>The standard deviation of all those samples together.</td></tr>
-        <tr><th scope="row">Lowest SD, Highest SD</th><td>The channels with the smallest and largest standard deviation, leaving out flat ones.</td></tr>
-        <tr><th scope="row">Flat channels</th><td>How many channels hold one value throughout.</td></tr>
-      </tbody>
-    </table>
 
     <h2 id="info">Info</h2>
     <p>These details come from the file's header. For an EDF file they follow MNE-Python's EDF reader, so they usually match <code>mne.io.read_raw_edf</code>.</p>
