@@ -126,9 +126,9 @@ test('the demo says it is synthetic and fills every section', () => {
   assert.ok(general.every(([, value]) => value !== 'Unknown'));
   assert.equal(lookup(general).Participant, 'sub-01');
   assert.equal(lookup(acquisition).Format, 'Synthetic');
-  assert.equal(lookup(acquisition).Annotations, '10');
+  assert.equal(lookup(acquisition).Annotations, '8');
   assert.deepEqual(channels, [
-    ['EEG', '9'],
+    ['EEG', '8'],
     ['Unit', 'µV'],
   ]);
 });

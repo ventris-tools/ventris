@@ -124,7 +124,7 @@ test('says in its details that the demo is synthetic', () => {
 
 test('offers windows up to the whole file and starts at ten seconds', () => {
   const labels = [...$('window').options].map(({ text }) => text);
-  assert.deepEqual(labels, ['5 s', '10 s', '30 s', '60 s', 'Whole file']);
+  assert.deepEqual(labels, ['5 s', '10 s', '30 s', 'Whole file']);
   assert.equal($('window').value, '10');
 });
 
@@ -142,9 +142,7 @@ test('lists annotations and jumps to them', async () => {
       '0:44 Left hand',
       '0:49 Blink',
       '0:52 Right hand',
-      '1:00 Feet',
-      '1:05 Blink',
-      '1:08 Tongue',
+      '0:58 Blink',
     ],
   );
   buttons[3].click();
@@ -193,7 +191,7 @@ test('offers the demo only while something else is open', async () => {
 });
 
 test('captions the bands with what they cover', async () => {
-  const caption = '1 to 30 Hz · 9 EEG channels';
+  const caption = '1 to 30 Hz · 8 EEG channels';
   await until(() => $('band-note').textContent === caption);
   assert.equal($('band-note').textContent, caption);
 });
@@ -236,7 +234,7 @@ test('moves through time from the keyboard', () => {
   press(position, 'PageDown');
   assert.equal(Number(position.value), 10);
   press(position, 'End');
-  assert.equal(Number(position.value), 70);
+  assert.equal(Number(position.value), 50);
   press(position, 'Home');
 });
 

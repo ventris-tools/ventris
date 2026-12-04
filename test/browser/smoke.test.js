@@ -284,7 +284,7 @@ test(
     await tab.evaluate('document.fonts.ready');
     assert.equal(await tab.evaluate(`document.fonts.check('12px "JetBrains Mono"')`), true);
     await tab.until(`document.getElementById('band-note').textContent.includes('EEG channel')`);
-    assert.match(await tab.evaluate(`document.getElementById('band-note').textContent`), /9 EEG/);
+    assert.match(await tab.evaluate(`document.getElementById('band-note').textContent`), /8 EEG/);
     assert.deepEqual(await tab.problems(), []);
     assert.deepEqual(missing, []);
   },

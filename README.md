@@ -6,9 +6,9 @@ Open an EDF or EDF+ file to see its signals, frequency bands, annotations and he
 
 **[Open Ventris](https://ventris-tools.github.io/ventris/)** and drop in a recording, or start with the built-in demo.
 
-[![Ventris showing nine EEG channels, with frequency band shares and recording details beside the traces](docs/screenshot.png)](https://ventris-tools.github.io/ventris/)
+[![Ventris showing eight EEG channels, with frequency band shares and recording details beside the traces](docs/screenshot.png)](https://ventris-tools.github.io/ventris/)
 
-*The demo is synthetic: a blink shows in Fp1 and Fp2, alpha builds at the back of the head when the eyes close at 0:20, and four motor imagery trials follow from 0:44.*
+*The demo is synthetic: a blink shows in Fp1 and Fp2, alpha builds at the back of the head when the eyes close at 0:20, and the left and right hands are imagined from 0:44.*
 
 ## What it's for
 

@@ -1,40 +1,36 @@
 // The synthetic recording that Ventris opens on. Alpha rhythm grows at the back of the
-// head between 20 and 40 seconds, which is what closing your eyes does. Then come four
-// motor imagery trials. The mu rhythm over the hand areas, C3 and C4, weakens on the side
-// opposite an imagined hand, and strengthens a little while feet or tongue are imagined.
-// Over the foot area, Cz, it weakens while the feet are imagined (Pfurtscheller and
-// others, NeuroImage 31, 2006). It contains no real person's data: its details are made
-// up, and its format says it is synthetic.
+// head between 20 and 40 seconds, which is what closing your eyes does. Then come two
+// motor imagery trials, the left hand and the right. The mu rhythm over the hand areas, C3
+// and C4, weakens on the side opposite the imagined hand (Pfurtscheller and others,
+// NeuroImage 31, 2006). It contains no real person's data: its details are made up, and
+// its format says it is synthetic.
 
 import { NO_INFO, NO_SUBJECT } from './recording.js';
 
 const SAMPLE_RATE = 256;
-const SECONDS = 80;
-const BLINKS = [6, 14, 49, 65];
+const SECONDS = 60;
+const BLINKS = [6, 14, 49, 58];
 const EYES_CLOSED = 20;
 const EYES_OPEN = 40;
 
-// Each trial's cue, and the mu rhythm over each motor area while it is imagined, as a share
-// of its level at rest. C3 sits over the right hand, Cz over the feet and C4 over the left
-// hand. Imagery lasts four seconds from the cue.
+// Each trial's cue, and the mu rhythm over each hand area while it is imagined, as a share
+// of its level at rest. C3 sits over the right hand and C4 over the left. Imagery lasts
+// four seconds from the cue.
 const IMAGERY_SECONDS = 4;
 const IMAGERY = [
-  { time: 44, text: 'Left hand', C3: 0.9, Cz: 1, C4: 0.2 },
-  { time: 52, text: 'Right hand', C3: 0.2, Cz: 1, C4: 0.9 },
-  { time: 60, text: 'Feet', C3: 1.4, Cz: 0.2, C4: 1.4 },
-  { time: 68, text: 'Tongue', C3: 1.3, Cz: 1, C4: 1.3 },
+  { time: 44, text: 'Left hand', C3: 0.9, C4: 0.2 },
+  { time: 52, text: 'Right hand', C3: 0.2, C4: 0.9 },
 ];
 
 // Where the viewer opens, so that a blink and the eyes closing share the first screen.
 export const DEMO_START = 13;
 
-// Label, closeness to the back of the head, closeness to the eyes, and the motor area whose
+// Label, closeness to the back of the head, closeness to the eyes, and the hand area whose
 // mu rhythm it picks up, with how much of it.
 const MONTAGE = [
   ['Fp1', 0.1, 1, null, 0],
   ['Fp2', 0.1, 1, null, 0],
   ['C3', 0.4, 0.15, 'C3', 1],
-  ['Cz', 0.4, 0.15, 'Cz', 1],
   ['C4', 0.4, 0.15, 'C4', 1],
   ['P3', 0.8, 0, 'C3', 0.25],
   ['P4', 0.8, 0, 'C4', 0.25],
@@ -59,7 +55,7 @@ function smoothStep(from, to, value) {
   return x * x * (3 - 2 * x);
 }
 
-// The mu rhythm over one motor area, as a share of its level at rest. It changes about half
+// The mu rhythm over one hand area, as a share of its level at rest. It changes about half
 // a second after a cue and is back a second after the imagery ends.
 function muLevel(area, t) {
   let level = 1;
