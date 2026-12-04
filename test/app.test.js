@@ -93,13 +93,12 @@ test('leaves explanations to the help page, apart from its two promises', () => 
   assert.match(document.querySelector('.site-footer .note').textContent, /not a medical device/);
 });
 
-test('offers help, the theme switch and the GitHub link in the footer', () => {
+test('offers help and the GitHub link in the footer', () => {
   const area = document.querySelector('.site-footer');
   const help = area.querySelector('.help-link');
   const link = area.querySelector('.github-link');
   assert.equal(help.getAttribute('href'), 'help/');
   assert.equal(help.textContent.trim(), 'Help');
-  assert.ok(area.querySelector('.theme-toggle'));
   assert.equal(link.href, 'https://github.com/ventris-tools/ventris');
   assert.equal(link.getAttribute('aria-label'), 'Ventris on GitHub');
 });
@@ -115,7 +114,7 @@ test('opens help and GitHub in a new tab so that the recording stays open', () =
 
 test('every icon in use is defined on the page', () => {
   const uses = [...document.querySelectorAll('use')].map((use) => use.getAttribute('href'));
-  assert.ok(uses.length >= 5);
+  assert.ok(uses.length >= 4);
   for (const href of uses) assert.ok(document.querySelector(`symbol${href}`), href);
 });
 
@@ -123,7 +122,7 @@ test('preloads every module, so that they arrive together rather than one layer 
   const links = document.querySelectorAll('link[rel="modulepreload"]');
   const preloaded = [...links].map((link) => link.getAttribute('href'));
   const modules = readdirSync(new URL('../js/', import.meta.url))
-    .filter((name) => name !== 'app.js' && name !== 'theme.js')
+    .filter((name) => name !== 'app.js')
     .map((name) => `js/${name}`);
   assert.deepEqual(preloaded.sort(), modules.sort());
 });

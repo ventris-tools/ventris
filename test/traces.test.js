@@ -315,11 +315,17 @@ test('tells a keyboard user the new reading when the window moves', () => {
   canvas.blur();
 });
 
-test('redraws when the theme changes', async () => {
+test('redraws when the system theme changes', async () => {
+  const listeners = [];
+  const { matchMedia } = globalThis;
+  globalThis.matchMedia = () => ({
+    addEventListener: (type, listener) => listeners.push(listener),
+  });
   const { canvas } = viewOf(oneChannel(new Float32Array(2560)));
+  globalThis.matchMedia = matchMedia;
   const context = canvas.getContext('2d');
   context.calls.length = 0;
-  window.document.documentElement.dataset.theme = 'dark';
+  for (const listener of listeners) listener();
   await new Promise((resolve) => setTimeout(resolve, 5));
   assert.ok(context.calls.some(({ name }) => name === 'clearRect'));
 });

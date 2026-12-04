@@ -56,7 +56,6 @@ npm run format:check
 | `js/info.js` | Builds the rows of the details panel |
 | `js/demo.js` | Generates the synthetic demo recording |
 | `js/traces.js` | Draws the traces and the time axis, and handles the cursor |
-| `js/theme.js` | Sets the light or dark theme and remembers the choice in the browser |
 | `js/app.js` | Connects the interface |
 
 `index.html` preloads the modules so that the browser fetches them together. A new module has to be added there, and a test fails until it is.

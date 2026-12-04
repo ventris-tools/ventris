@@ -20,10 +20,8 @@ test('names the band range the viewer measures', () => {
   assert.ok(text.includes(`${BAND_RANGE} power`));
 });
 
-test('runs nothing but the theme, which it shares with the viewer', () => {
-  const scripts = [...document.scripts].map((script) => script.getAttribute('src'));
-  assert.deepEqual(scripts, ['../js/theme.js']);
-  assert.ok(document.querySelector('.theme-toggle'));
+test('runs no scripts', () => {
+  assert.equal(document.scripts.length, 0);
 });
 
 test('leads back to the viewer', () => {
@@ -41,13 +39,13 @@ test('finds every file it links to from its own folder', () => {
   const links = [...document.querySelectorAll('[src], [href]')]
     .map((element) => element.getAttribute('src') ?? element.getAttribute('href'))
     .filter((link) => !link.startsWith('#') && !link.includes(':'));
-  assert.ok(links.length >= 6);
+  assert.ok(links.length >= 5);
   for (const link of links) assert.ok(existsSync(new URL(link, page)), link);
 });
 
 test('every icon in use is defined on the page', () => {
   const uses = [...document.querySelectorAll('use')].map((use) => use.getAttribute('href'));
-  assert.ok(uses.length >= 4);
+  assert.ok(uses.length >= 2);
   for (const href of uses) assert.ok(document.querySelector(`symbol${href}`), href);
 });
 

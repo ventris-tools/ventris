@@ -203,9 +203,7 @@ export class TraceView {
       { passive: true },
     );
     // A canvas keeps the colours it was drawn with, so it has to follow the theme by hand.
-    new MutationObserver(() => this.schedule()).observe(document.documentElement, {
-      attributeFilter: ['data-theme'],
-    });
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => this.schedule());
     canvas.addEventListener('pointerdown', (event) => this.touch(event));
     canvas.addEventListener('pointermove', (event) => {
       this.touch(event);

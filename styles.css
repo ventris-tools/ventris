@@ -39,19 +39,21 @@
   --text-xl: 1.3rem;
 }
 
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --paper: #171411;
-  --surface: #1f1b17;
-  --ink: #f2ece1;
-  --ink-2: #c4b9a8;
-  --line: #3a332b;
-  --control-line: #7a6f61;
-  --grid: #2d2822;
-  --trace: #e9e1d3;
-  --accent: #6ea8ec;
-  --on-accent: #0d1520;
-  --error: #f0a08c;
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --paper: #171411;
+    --surface: #1f1b17;
+    --ink: #f2ece1;
+    --ink-2: #c4b9a8;
+    --line: #3a332b;
+    --control-line: #7a6f61;
+    --grid: #2d2822;
+    --trace: #e9e1d3;
+    --accent: #6ea8ec;
+    --on-accent: #0d1520;
+    --error: #f0a08c;
+  }
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -291,11 +293,6 @@ h3 {
 .tool svg { fill: currentColor; }
 
 .help-link { margin-right: auto; }
-
-/* The switch shows where it will take you: a moon in light mode, a sun in dark. */
-.theme-toggle .to-light { display: none; }
-[data-theme="dark"] .theme-toggle .to-dark { display: none; }
-[data-theme="dark"] .theme-toggle .to-light { display: block; }
 
 .brand {
   display: inline-flex;

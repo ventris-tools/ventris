@@ -7,7 +7,7 @@ import { contrast } from './support/color.js';
 
 const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
 
-// The custom properties a rule sets, by name.
+// The custom properties a rule sets, by name, up to the first closing brace.
 function properties(selector) {
   const start = css.indexOf(`\n${selector} {`);
   assert.ok(start >= 0, `styles.css has no ${selector} rule`);
@@ -17,7 +17,8 @@ function properties(selector) {
 }
 
 const light = properties(':root');
-const themes = { light, dark: { ...light, ...properties(':root[data-theme="dark"]') } };
+const dark = properties('@media (prefers-color-scheme: dark)');
+const themes = { light, dark: { ...light, ...dark } };
 
 // Every colour used for text, and every background it sits on.
 const TEXT = ['--ink', '--ink-2', '--accent', '--error'];
