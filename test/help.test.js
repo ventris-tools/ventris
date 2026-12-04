@@ -9,7 +9,7 @@ const page = new URL('../help/index.html', import.meta.url);
 const { document } = new JSDOM(readFileSync(page, 'utf8')).window;
 const text = document.querySelector('main').textContent;
 
-test('names the band range the viewer measures', () => {
+test('names the band range Ventris measures', () => {
   assert.ok(text.includes(`${BAND_RANGE} power`));
 });
 
@@ -17,7 +17,7 @@ test('runs no scripts', () => {
   assert.equal(document.scripts.length, 0);
 });
 
-test('leads back to the viewer', () => {
+test('leads back to the main page', () => {
   assert.equal(document.querySelector('.brand').getAttribute('href'), '../');
 });
 

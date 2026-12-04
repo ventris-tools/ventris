@@ -68,7 +68,7 @@ Marks are at least 3:1 against the background they're drawn on, and text is at l
 
 ## Where text goes
 
-The viewer keeps to labels and short captions, and `help/index.html` holds anything that takes a sentence. The exceptions are the privacy promise, the medical disclaimer and messages about the file that's open. Help opens in a new tab, so that reading it doesn't close the recording.
+The main page keeps to labels and short captions, and `help/index.html` holds anything that takes a sentence. The exceptions are the privacy promise, the medical disclaimer and messages about the file that's open. Help opens in a new tab, so that reading it doesn't close the recording.
 
 ## Deploy
 

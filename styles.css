@@ -537,7 +537,7 @@ noscript .error { margin: 16px; }
   border-top: 1px solid var(--line);
 }
 
-/* Help: the viewer's left panel holds the contents, and the text sits where the traces would. */
+/* Help: the main page's left panel holds the contents, and the text sits where the traces would. */
 .help {
   display: grid;
   grid-template-columns: 184px minmax(0, 1fr);
