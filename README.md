@@ -1,6 +1,6 @@
 # Ventris
 
-**Look inside an EEG recording in seconds, right in your browser.**
+**Explore and understand EEG in your browser.**
 
 Open an EDF or EDF+ file to see its signals, frequency bands, annotations and header details on one screen. There's nothing to install, and the file never leaves your computer.
 
@@ -12,7 +12,7 @@ Open an EDF or EDF+ file to see its signals, frequency bands, annotations and he
 
 ## What it's for
 
-Ventris is the quick look before MNE-Python, EEGLAB or FieldTrip: what's in this file, and is it any good?
+Ventris is built for learning and for looking closely. A student, a researcher and someone building a brain-computer interface can open the same recording and see the same thing.
 
 - **Check a session while you can still redo it.** Spot flat channels, noisy channels and artifacts. A display filter looks past drift and mains hum, and never changes the file.
 - **Size up a dataset you didn't record.** Read its sample rate, channels, filters and duration before you write any code. EDF header fields follow MNE-Python's reader, so they usually match `mne.io.read_raw_edf`.
@@ -20,6 +20,12 @@ Ventris is the quick look before MNE-Python, EEGLAB or FieldTrip: what's in this
 - **Teach.** The demo shows a blink, eyes-closed alpha and the mu rhythm weakening over the hand area opposite an imagined hand, with nothing for students to install.
 
 The [help page](https://ventris-tools.github.io/ventris/help/) explains each panel and what it measures.
+
+## Where it fits
+
+Ventris is the first tool from [Ventris Tools](https://ventris-tools.github.io), an open-source project that brings brain-computer interfaces to the browser. Ventris is the home for recorded EEG, where you understand a signal. Live applications, each with its own name and page, will be where a signal does something. None exists yet.
+
+What you learn to see in Ventris is what an application will respond to in real time. The end of the demo shows one such signal: the mu rhythm weakening opposite an imagined hand, which is what a motor imagery interface reads.
 
 ## Your recordings stay on your computer
 
@@ -33,7 +39,7 @@ Ventris is an early preview. It's a research tool, not a medical device.
 - It doesn't re-reference or export signals.
 - The whole file is read into memory, so a very large recording may not open.
 
-Live streaming from EEG headsets is next. If Ventris is missing something you need, [open an issue](https://github.com/ventris-tools/ventris/issues).
+Next for Ventris: cutting a recording into parts, summarising it, and finding what's in it, such as artifacts or the strength of motor imagery. If Ventris is missing something you need, [open an issue](https://github.com/ventris-tools/ventris/issues).
 
 ## Run it locally
 

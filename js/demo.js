@@ -22,7 +22,7 @@ const IMAGERY = [
   { time: 52, text: 'Right hand', C3: 0.2, C4: 0.9 },
 ];
 
-// Where the viewer opens, so that a blink and the eyes closing share the first screen.
+// Where the demo opens, so that a blink and the eyes closing share the first screen.
 export const DEMO_START = 13;
 
 // Label, closeness to the back of the head, closeness to the eyes, and the hand area whose
