@@ -110,6 +110,19 @@ test('the demo loses mu over the hand area opposite an imagined hand', () => {
   assert.ok(alpha('C3', 53.5) < alpha('C4', 53.5) * 0.75);
 });
 
+test('the demo loses mu at Cz while its feet are imagined, and not its tongue', () => {
+  const { channels } = demoRecording();
+  const alpha = (label, start) =>
+    measure(
+      channels.filter((channel) => channel.label === label),
+      start,
+      2.5,
+    ).shares[index('Alpha')];
+  // Imagery starts at 1:00 for the feet and 1:08 for the tongue.
+  assert.ok(alpha('Cz', 61.5) < alpha('C3', 61.5) * 0.75);
+  assert.ok(alpha('Cz', 61.5) < alpha('Cz', 69.5) * 0.75);
+});
+
 test('the demo is identical every time', () => {
   assert.deepEqual(demoRecording().channels, demoRecording().channels);
 });

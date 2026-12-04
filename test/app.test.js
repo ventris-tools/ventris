@@ -193,7 +193,7 @@ test('offers the demo only while something else is open', async () => {
 });
 
 test('captions the bands with what they cover', async () => {
-  const caption = '1 to 30 Hz · 8 EEG channels';
+  const caption = '1 to 30 Hz · 9 EEG channels';
   await until(() => $('band-note').textContent === caption);
   assert.equal($('band-note').textContent, caption);
 });
