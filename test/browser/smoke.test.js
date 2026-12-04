@@ -292,17 +292,6 @@ test(
   },
 );
 
-test('the link field takes an address written without https://', { skip }, async () => {
-  const valid = await tab.evaluate(`(() => {
-    const input = document.getElementById('link-input');
-    input.value = 'github.com/nemarDatasets/on003194/blob/main/sub-01/eeg/sub-01_eeg.edf';
-    const valid = input.checkValidity();
-    input.value = '';
-    return valid;
-  })()`);
-  assert.equal(valid, true);
-});
-
 test(
   'a recording of 200 channels keeps the canvas to the rows near the view',
   { skip },

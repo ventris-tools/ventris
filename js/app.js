@@ -1,9 +1,8 @@
 import { DEMO_START, demoRecording } from './demo.js';
 import { BAND_RANGE, BANDS, bandShares, timeStats } from './dsp.js';
 import { filterRecording } from './filters.js';
-import { amount, count, decimalsFor, downloadProgress, formatClock } from './format.js';
+import { amount, count, decimalsFor, formatClock } from './format.js';
 import { infoGroups, timeRows } from './info.js';
-import { download, LinkError, resolveLink } from './remote.js';
 import { describe, isOff, record, redo, startHistory, STEPS, undo } from './steps.js';
 import {
   clamp,
@@ -20,9 +19,6 @@ const DEMO_NAME = 'Demo (synthetic data)';
 
 // EDF files turn up under many names, so only a name that says text picks the CSV reader.
 const TEXT_FILE = /\.(?:csv|tsv|txt)$/i;
-
-// A recording opened by link is named after this in the address, so the page can be shared.
-const LINK_MARK = '#url=';
 
 // A file that takes longer than this to read and open shows the dialog, so a drop gets a
 // response.
@@ -59,10 +55,6 @@ const CHOOSE = chooseLabel.textContent;
 const demoButton = $('show-demo');
 const demoOffer = $('demo-offer');
 const fileInput = $('file-input');
-const linkForm = $('link-form');
-const linkInput = $('link-input');
-const linkButton = $('open-link');
-const linkStatus = $('link-status');
 const errorBox = $('error');
 const nameHeading = $('recording-name');
 const noteLine = $('recording-note');
@@ -123,7 +115,6 @@ let filterRun = 0;
 let progressTimer = 0;
 let openRequest = 0;
 let opening = false;
-let downloading = null;
 // The worker opening a file, if any.
 let opener = null;
 
@@ -558,29 +549,23 @@ function openLoader() {
 function stopReading() {
   clearTimeout(progressTimer);
   opening = false;
-  downloading = null;
   chooseButton.disabled = false;
   chooseLabel.textContent = CHOOSE;
-  linkButton.disabled = false;
-  linkStatus.hidden = true;
 }
 
-// Each new recording to open stops the one before, and its download or worker if it has one.
+// Each new recording to open stops the one before, and its worker if it has one.
 function beginOpening() {
   openRequest += 1;
   clearTimeout(progressTimer);
-  downloading?.abort();
-  downloading = null;
   opener?.terminate();
   opener = null;
   setError('');
   return openRequest;
 }
 
-function opened({ recording, ...levels }, name, link) {
+function opened({ recording, ...levels }, name) {
   stopReading();
   show(recording, name, { levels });
-  setAddress(link);
   loader.close();
 }
 
@@ -609,25 +594,6 @@ function openInWorker(buffer, reader) {
 // A reader's own error says what's wrong with the file, so it's shown as it is.
 const readerSaid = (error) => error?.kind === 'edf' || error?.kind === 'csv';
 
-function linkInAddress() {
-  const { hash } = new URL(document.URL);
-  if (!hash.startsWith(LINK_MARK)) return '';
-  const link = hash.slice(LINK_MARK.length);
-  if (!/^https?%3A/i.test(link)) return link;
-  try {
-    return decodeURIComponent(link);
-  } catch {
-    return link;
-  }
-}
-
-// The address names a recording opened by link, and nothing once something else is open.
-function setAddress(link) {
-  const url = new URL(document.URL);
-  url.hash = link ? `${LINK_MARK}${link}` : '';
-  history.replaceState(null, '', url.href);
-}
-
 // Reading can take a while, so whatever was opened last is what stays on screen.
 async function openFile(file) {
   const request = beginOpening();
@@ -641,54 +607,13 @@ async function openFile(file) {
     chooseLabel.textContent = 'Opening…';
     const result = await openInWorker(buffer, TEXT_FILE.test(file.name) ? 'csv' : 'edf');
     if (request !== openRequest) return;
-    opened(result, file.name, '');
+    opened(result, file.name);
   } catch (error) {
     if (request !== openRequest) return;
     failed(
       readerSaid(error)
         ? error.message
         : `${file.name} could not be opened. It may be too large for this browser.`,
-    );
-  }
-}
-
-// A download takes longer than reading a file, so the dialog stays open to show its progress.
-// A link that can't be opened still stops the download before it, as any new one does.
-async function openLink(text) {
-  const request = beginOpening();
-  let target;
-  try {
-    target = resolveLink(text);
-  } catch (error) {
-    failed(error.message);
-    return;
-  }
-  const controller = new AbortController();
-  downloading = controller;
-  opening = true;
-  linkInput.value = target.link;
-  linkButton.disabled = true;
-  linkStatus.textContent = 'Downloading…';
-  linkStatus.hidden = false;
-  openLoader();
-  try {
-    const buffer = await download(target, {
-      signal: controller.signal,
-      onProgress: (done, total) => {
-        linkStatus.textContent = `Downloading ${downloadProgress(done, total)}`;
-      },
-    });
-    if (request !== openRequest) return;
-    linkStatus.textContent = 'Opening…';
-    const result = await openInWorker(buffer, 'edf');
-    if (request !== openRequest) return;
-    opened(result, target.name, target.link);
-  } catch (error) {
-    if (request !== openRequest) return;
-    failed(
-      error instanceof LinkError || readerSaid(error)
-        ? error.message
-        : `${target.name} could not be opened. It may be too large for this browser.`,
     );
   }
 }
@@ -709,16 +634,7 @@ demoButton.addEventListener('click', () => {
   beginOpening();
   stopReading();
   showDemo();
-  setAddress('');
   loader.close();
-});
-linkForm.addEventListener('submit', (event) => {
-  event.preventDefault();
-  openLink(linkInput.value);
-});
-window.addEventListener('hashchange', () => {
-  const link = linkInAddress();
-  if (link) openLink(link);
 });
 fileInput.addEventListener('change', () => {
   const [file] = fileInput.files;
@@ -786,7 +702,7 @@ tracePanel.addEventListener(
 );
 
 // Undo and redo step through the filter's settings, wherever the focus is, except in the
-// dialog, whose link field keeps them for its own text.
+// dialog.
 document.addEventListener('keydown', (event) => {
   if (event.key.toLowerCase() !== 'z' || !(event.metaKey || event.ctrlKey) || event.altKey) return;
   if (loader.open || event.defaultPrevented) return;
@@ -820,8 +736,6 @@ window.addEventListener('drop', (event) => {
 });
 
 showDemo();
-const startingLink = linkInAddress();
-if (startingLink) openLink(startingLink);
 
 // A canvas measures and draws in whatever font it has, so measure and redraw once the real
 // one arrives.

@@ -56,8 +56,6 @@ npm run format:check
 | `js/steps.js` | Holds the display's settings, in the order they apply, and their undo history |
 | `js/format.js` | Writes times and amounts for the interface |
 | `js/info.js` | Builds the rows of the details panel |
-| `js/remote.js` | Reads a link to a public recording on NEMAR or OpenNeuro, and downloads it |
-| `js/md5.js` | Hashes a download with MD5, which Web Crypto lacks, to check it against its pointer |
 | `js/demo.js` | Generates the synthetic demo recording |
 | `js/traces.js` | Draws the traces and the time axis, and handles the cursor |
 | `js/theme.js` | Sets the light or dark theme and remembers the choice in the browser |
@@ -132,10 +130,10 @@ List everything that comes with its own license in [licenses/README.md](licenses
 
 ## Keeping recordings private
 
-The README promises that a recording never leaves the computer. The Content Security Policy blocks XHR, WebSockets and loads from other hosts, and fetch everywhere but the two places below, but it can't stop navigation or WebRTC, so the promise rests on the code too. Two checks protect it:
+The README promises that a recording never leaves the computer. The Content Security Policy blocks every connection and every load from other hosts, but it can't stop navigation or WebRTC, so the promise rests on the code too. Two checks protect it:
 
-- ESLint rejects network calls and navigation in `js/`. The one exception is `fetch` in `js/remote.js`, which downloads a public recording opened by link and sends nothing of its own.
-- `test/privacy.test.js` fails if the Content Security Policy in `index.html` or `help/index.html` changes. The policy in `index.html` lets `fetch` reach only the two places named in `js/remote.js`: OpenNeuro's public bucket and NEMAR's datasets on GitHub, each limited to its own folder.
+- ESLint rejects network calls and navigation in `js/`.
+- `test/privacy.test.js` fails if the Content Security Policy in `index.html` or `help/index.html` changes. Both pages allow no connections at all.
 
 The policy is set in a `<meta>` tag, and a worker doesn't inherit one. So inside `js/open-worker.js`, which holds every file opened, and inside the modules it imports, the policy blocks nothing, and only ESLint's check keeps them from sending anything.
 

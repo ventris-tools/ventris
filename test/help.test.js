@@ -57,14 +57,6 @@ test('every icon in use is defined on the page', () => {
   for (const href of uses) assert.ok(document.querySelector(`symbol${href}`), href);
 });
 
-test("has the section that the viewer's link help points to", () => {
-  const viewer = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const help = new JSDOM(viewer).window.document.querySelector('.link-head a');
-  assert.equal(help.getAttribute('href'), 'help/#links');
-  assert.equal(help.target, '_blank');
-  assert.ok(document.getElementById('links'));
-});
-
 test('explains the display filter, and what it leaves as recorded', () => {
   assert.ok(document.getElementById('filters'));
   assert.match(text, /The file never changes/);

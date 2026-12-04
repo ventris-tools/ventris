@@ -652,14 +652,6 @@ test('the file picker offers every file, since EDF files turn up under many name
   assert.equal($('file-input').hasAttribute('accept'), false);
 });
 
-test('the link field takes an address written without https://', () => {
-  const input = $('link-input');
-  input.value = 'github.com/nemarDatasets/on003194/blob/main/sub-01/eeg/sub-01_eeg.edf';
-  assert.equal(input.checkValidity(), true);
-  input.value = '';
-  assert.equal(input.checkValidity(), false);
-});
-
 test('marks a drag over the page and clears it on drop', async () => {
   const over = new window.Event('dragover', { cancelable: true });
   over.dataTransfer = { types: ['Files'] };
@@ -836,7 +828,7 @@ test('undoes and redoes filter changes from the keyboard, but not in the dialog'
   assert.equal($('highpass').value, '1');
 
   $('open-recording').click();
-  pressWith($('link-input'), 'z', { ctrlKey: true });
+  pressWith($('choose-file'), 'z', { ctrlKey: true });
   assert.equal($('highpass').value, '1');
   $('close-loader').click();
 

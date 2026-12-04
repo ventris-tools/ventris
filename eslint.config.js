@@ -31,11 +31,6 @@ export default [
     languageOptions: { globals: globals.browser },
     rules: { 'no-restricted-syntax': blockWaysOut(WAYS_OUT) },
   },
-  // Downloads a public recording opened by link, and is the one module that may use fetch.
-  {
-    files: ['js/remote.js'],
-    rules: { 'no-restricted-syntax': blockWaysOut(WAYS_OUT.filter((way) => way !== 'fetch')) },
-  },
   {
     files: ['test/**/*.js', '*.config.js'],
     languageOptions: { globals: globals.node },
