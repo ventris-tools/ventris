@@ -74,7 +74,7 @@ const press = (target, key) =>
 test('opens straight on the demo, with no dialog in the way', () => {
   assert.equal($('loader').open, false);
   assert.equal($('viewer').hidden, false);
-  assert.equal($('recording-name').textContent, 'Demo (synthetic data)');
+  assert.equal($('recording-name').textContent, 'Demo recording');
 });
 
 test('opens the demo where a blink and the eyes closing share the first screen', () => {
@@ -118,8 +118,7 @@ test('the dialog opens on request and can always be closed', () => {
   assert.equal($('loader').open, false);
 });
 
-test('says plainly that the demo is synthetic', () => {
-  assert.match($('recording-name').textContent, /synthetic data/);
+test('says in its details that the demo is synthetic', () => {
   assert.match($('info-acquisition').textContent, /Synthetic/);
 });
 
@@ -135,9 +134,9 @@ test('lists annotations and jumps to them', async () => {
   assert.equal($('annotations').open, true);
   assert.deepEqual(
     buttons.map(({ textContent }) => textContent),
-    ['0:20 Eyes closed', '0:40 Eyes open'],
+    ['0:06 Blink', '0:14 Blink', '0:20 Eyes closed', '0:40 Eyes open', '0:47 Blink', '0:55 Blink'],
   );
-  buttons[1].click();
+  buttons[3].click();
   assert.equal(Number($('position').value), 39);
   assert.match($('position-text').textContent, /^0:39 to 0:49$/);
 });
@@ -340,10 +339,10 @@ test('a file that finishes late does not replace what was opened after it', asyn
   drop(late);
   $('open-recording').click();
   $('show-demo').click();
-  assert.equal($('recording-name').textContent, 'Demo (synthetic data)');
+  assert.equal($('recording-name').textContent, 'Demo recording');
   late.release();
   await wait(0);
-  assert.equal($('recording-name').textContent, 'Demo (synthetic data)');
+  assert.equal($('recording-name').textContent, 'Demo recording');
   assert.equal($('choose-file').disabled, false);
 });
 

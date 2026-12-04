@@ -7,7 +7,7 @@ import { clamp, GAIN_LIMITS, sidewaysPixels, TraceView, windowChoices } from './
 
 const PREFERRED_WINDOW = 10;
 const GAIN_STEP = 1.4;
-const DEMO_NAME = 'Demo (synthetic data)';
+const DEMO_NAME = 'Demo recording';
 
 // A file that takes longer than this to read and open shows the dialog, so a drop gets a
 // response.

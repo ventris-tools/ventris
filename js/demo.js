@@ -1,12 +1,14 @@
 // The synthetic recording that Ventris opens on. Alpha rhythm grows at the back of the
 // head between 20 and 40 seconds, which is what closing your eyes does. It contains no
-// real person's data, and says so wherever a real file shows its details.
+// real person's data: its details are made up, and its format says it is synthetic.
 
-import { NO_INFO } from './recording.js';
+import { NO_INFO, NO_SUBJECT } from './recording.js';
 
 const SAMPLE_RATE = 256;
 const SECONDS = 60;
 const BLINKS = [6, 14, 47, 55];
+const EYES_CLOSED = 20;
+const EYES_OPEN = 40;
 
 // Where the viewer opens, so that a blink and the eyes closing share the first screen.
 export const DEMO_START = 13;
@@ -50,7 +52,9 @@ export function demoRecording() {
     for (let i = 0; i < total; i += 1) {
       const t = i / SAMPLE_RATE;
       drift = 0.97 * drift + (random() - 0.5) * 7;
-      const eyesClosed = smoothStep(19.5, 21, t) * (1 - smoothStep(39.5, 41, t));
+      const eyesClosed =
+        smoothStep(EYES_CLOSED - 0.5, EYES_CLOSED + 1, t) *
+        (1 - smoothStep(EYES_OPEN - 0.5, EYES_OPEN + 1, t));
       const waxing = 0.75 + 0.25 * Math.sin(2 * Math.PI * 0.4 * t + index);
       const alpha =
         posterior * (5 + 38 * eyesClosed) * waxing * Math.sin(2 * Math.PI * 10 * t + phase);
@@ -63,16 +67,27 @@ export function demoRecording() {
     }
     return { label, unit: 'uV', fs: SAMPLE_RATE, data };
   });
+  const annotations = [
+    ...BLINKS.map((time) => ({ time, duration: 0, text: 'Blink' })),
+    { time: EYES_CLOSED, duration: 0, text: 'Eyes closed' },
+    { time: EYES_OPEN, duration: 0, text: 'Eyes open' },
+  ].sort((a, b) => a.time - b.time);
   return {
     format: 'Synthetic',
     duration: SECONDS,
     channels,
-    annotations: [
-      { time: 20, duration: 0, text: 'Eyes closed' },
-      { time: 40, duration: 0, text: 'Eyes open' },
-    ],
+    annotations,
     warnings: [],
-    // Generated without filtering.
-    info: { ...NO_INFO, highpass: 0, lowpass: SAMPLE_RATE / 2 },
+    info: {
+      ...NO_INFO,
+      date: '2026-03-02',
+      time: '09:30:00',
+      subject: { ...NO_SUBJECT, id: 'sub-01', hand: 1 },
+      project: 'Resting state',
+      experimenter: 'Ventris',
+      // Generated without filtering.
+      highpass: 0,
+      lowpass: SAMPLE_RATE / 2,
+    },
   };
 }

@@ -123,9 +123,10 @@ test('counts annotations when there are any', () => {
 test('the demo says it is synthetic and fills every section', () => {
   const demo = demoRecording();
   const { general, acquisition, channels } = infoGroups(demo);
-  assert.equal(lookup(general)['Start date'], 'Unknown');
+  assert.ok(general.every(([, value]) => value !== 'Unknown'));
+  assert.equal(lookup(general).Participant, 'sub-01');
   assert.equal(lookup(acquisition).Format, 'Synthetic');
-  assert.equal(lookup(acquisition).Annotations, '2');
+  assert.equal(lookup(acquisition).Annotations, '6');
   assert.deepEqual(channels, [
     ['EEG', '8'],
     ['Unit', 'µV'],
