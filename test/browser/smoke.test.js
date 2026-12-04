@@ -279,9 +279,7 @@ test(
   { skip },
   async () => {
     await tab.goto(`${origin}/`);
-    await tab.until(
-      `document.getElementById('recording-name').textContent === 'Demo (synthetic data)'`,
-    );
+    await tab.until(`document.getElementById('recording-name').textContent === 'Demo recording'`);
     await tab.until(`${drawnPixels('traces')} > 20000 && ${drawnPixels('axis')} > 500`);
     await tab.evaluate('document.fonts.ready');
     assert.equal(await tab.evaluate(`document.fonts.check('12px "JetBrains Mono"')`), true);

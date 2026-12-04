@@ -1,26 +1,41 @@
 // The synthetic recording that Ventris opens on. Alpha rhythm grows at the back of the
-// head between 20 and 40 seconds, which is what closing your eyes does. It contains no
-// real person's data, and says so wherever a real file shows its details.
+// head between 20 and 40 seconds, which is what closing your eyes does. Then come two
+// motor imagery trials, the left hand and the right. The mu rhythm over the hand areas, C3
+// and C4, weakens on the side opposite the imagined hand (Pfurtscheller and others,
+// NeuroImage 31, 2006). It contains no real person's data: its details are made up, and
+// its format says it is synthetic.
 
-import { NO_INFO } from './recording.js';
+import { NO_INFO, NO_SUBJECT } from './recording.js';
 
 const SAMPLE_RATE = 256;
 const SECONDS = 60;
-const BLINKS = [6, 14, 47, 55];
+const BLINKS = [6, 14, 49, 58];
+const EYES_CLOSED = 20;
+const EYES_OPEN = 40;
+
+// Each trial's cue, and the mu rhythm over each hand area while it is imagined, as a share
+// of its level at rest. C3 sits over the right hand and C4 over the left. Imagery lasts
+// four seconds from the cue.
+const IMAGERY_SECONDS = 4;
+const IMAGERY = [
+  { time: 44, text: 'Left hand', C3: 0.9, C4: 0.2 },
+  { time: 52, text: 'Right hand', C3: 0.2, C4: 0.9 },
+];
 
 // Where the viewer opens, so that a blink and the eyes closing share the first screen.
 export const DEMO_START = 13;
 
-// Label, closeness to the back of the head, closeness to the eyes.
+// Label, closeness to the back of the head, closeness to the eyes, and the hand area whose
+// mu rhythm it picks up, with how much of it.
 const MONTAGE = [
-  ['Fp1', 0.1, 1],
-  ['Fp2', 0.1, 1],
-  ['C3', 0.4, 0.15],
-  ['C4', 0.4, 0.15],
-  ['P3', 0.8, 0],
-  ['P4', 0.8, 0],
-  ['O1', 1, 0],
-  ['O2', 1, 0],
+  ['Fp1', 0.1, 1, null, 0],
+  ['Fp2', 0.1, 1, null, 0],
+  ['C3', 0.4, 0.15, 'C3', 1],
+  ['C4', 0.4, 0.15, 'C4', 1],
+  ['P3', 0.8, 0, 'C3', 0.25],
+  ['P4', 0.8, 0, 'C4', 0.25],
+  ['O1', 1, 0, null, 0],
+  ['O2', 1, 0, null, 0],
 ];
 
 // mulberry32 by Tommy Ettinger, in the public domain (CC0):
@@ -40,9 +55,22 @@ function smoothStep(from, to, value) {
   return x * x * (3 - 2 * x);
 }
 
+// The mu rhythm over one hand area, as a share of its level at rest. It changes about half
+// a second after a cue and is back a second after the imagery ends.
+function muLevel(area, t) {
+  let level = 1;
+  for (const trial of IMAGERY) {
+    const imagining =
+      smoothStep(trial.time + 0.5, trial.time + 1.5, t) *
+      (1 - smoothStep(trial.time + IMAGERY_SECONDS, trial.time + IMAGERY_SECONDS + 1, t));
+    level += (trial[area] - 1) * imagining;
+  }
+  return level;
+}
+
 export function demoRecording() {
   const total = SAMPLE_RATE * SECONDS;
-  const channels = MONTAGE.map(([label, posterior, frontal], index) => {
+  const channels = MONTAGE.map(([label, posterior, frontal, area, motor], index) => {
     const random = randomSource(1952 + index);
     const data = new Float32Array(total);
     const phase = random() * 0.6;
@@ -50,29 +78,47 @@ export function demoRecording() {
     for (let i = 0; i < total; i += 1) {
       const t = i / SAMPLE_RATE;
       drift = 0.97 * drift + (random() - 0.5) * 7;
-      const eyesClosed = smoothStep(19.5, 21, t) * (1 - smoothStep(39.5, 41, t));
+      const eyesClosed =
+        smoothStep(EYES_CLOSED - 0.5, EYES_CLOSED + 1, t) *
+        (1 - smoothStep(EYES_OPEN - 0.5, EYES_OPEN + 1, t));
       const waxing = 0.75 + 0.25 * Math.sin(2 * Math.PI * 0.4 * t + index);
       const alpha =
         posterior * (5 + 38 * eyesClosed) * waxing * Math.sin(2 * Math.PI * 10 * t + phase);
+      const muWaxing = 0.8 + 0.2 * Math.sin(2 * Math.PI * 0.3 * t + 2 * index);
+      const mu = area
+        ? motor * 14 * muLevel(area, t) * muWaxing * Math.sin(2 * Math.PI * 11 * t + phase * 5)
+        : 0;
       const beta = (3 - 1.5 * posterior) * Math.sin(2 * Math.PI * 21 * t + phase * 3);
       let blink = 0;
       for (const time of BLINKS) {
         blink += frontal * 130 * Math.exp(-(((t - time) / 0.11) ** 2));
       }
-      data[i] = drift + alpha + beta + blink + (random() - 0.5) * 5;
+      data[i] = drift + alpha + mu + beta + blink + (random() - 0.5) * 5;
     }
     return { label, unit: 'uV', fs: SAMPLE_RATE, data };
   });
+  const annotations = [
+    ...BLINKS.map((time) => ({ time, duration: 0, text: 'Blink' })),
+    { time: EYES_CLOSED, duration: 0, text: 'Eyes closed' },
+    { time: EYES_OPEN, duration: 0, text: 'Eyes open' },
+    ...IMAGERY.map(({ time, text }) => ({ time, duration: IMAGERY_SECONDS, text })),
+  ].sort((a, b) => a.time - b.time);
   return {
     format: 'Synthetic',
     duration: SECONDS,
     channels,
-    annotations: [
-      { time: 20, duration: 0, text: 'Eyes closed' },
-      { time: 40, duration: 0, text: 'Eyes open' },
-    ],
+    annotations,
     warnings: [],
-    // Generated without filtering.
-    info: { ...NO_INFO, highpass: 0, lowpass: SAMPLE_RATE / 2 },
+    info: {
+      ...NO_INFO,
+      date: '2026-03-02',
+      time: '09:30:00',
+      subject: { ...NO_SUBJECT, id: 'sub-01', hand: 1 },
+      project: 'Motor imagery',
+      experimenter: 'Ventris',
+      // Generated without filtering.
+      highpass: 0,
+      lowpass: SAMPLE_RATE / 2,
+    },
   };
 }
