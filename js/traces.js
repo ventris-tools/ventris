@@ -37,11 +37,6 @@ const WINDOW_CHOICES = [5, 10, 30, 60, 300, 1800, 3600, 7200];
 // longest windows.
 const MAX_WINDOW_SAMPLES = 2e7;
 
-// How many kinds of annotation get a colour of their own, from the palette in styles.css.
-// Any two kinds can sit side by side, and no more colours than this stay apart for
-// colour-blind readers in both themes. CONTRIBUTING.md has the rule.
-const EVENT_COLORS = 4;
-
 const CURSOR_STEPS = 50;
 const CURSOR_KEYS = {
   ArrowLeft: [-1, 0],
@@ -120,22 +115,6 @@ export function windowChoices({ channels, duration }, rows = channels.length) {
     (seconds, index) => seconds < duration && (index === 0 || fits(seconds)),
   );
   return fits(duration) || choices.length === 0 ? [...choices, duration] : choices;
-}
-
-// The colour of each annotation, as the name of a CSS property. Annotations with the same
-// text share a colour, and the commonest kinds take the colours. Any further kinds share the
-// grey of secondary text, and their names tell them apart.
-export function eventColors(annotations) {
-  const keys = annotations.map(({ text }) => text.trim().toLowerCase());
-  const counts = new Map();
-  for (const key of keys) counts.set(key, (counts.get(key) ?? 0) + 1);
-  // A stable sort, so kinds as common as each other keep the order they first appear in.
-  const colors = new Map(
-    [...counts.keys()]
-      .sort((a, b) => counts.get(b) - counts.get(a))
-      .map((key, rank) => [key, rank < EVENT_COLORS ? `--event-${rank + 1}` : '--ink-2']),
-  );
-  return keys.map((key) => colors.get(key));
 }
 
 // The smallest tick step that leaves room for a label between ticks.
@@ -247,13 +226,12 @@ export class TraceView {
     canvas.addEventListener('keydown', (event) => this.keydown(event));
   }
 
-  // colors are those of eventColors, which the caller may already have for its own list.
   // spreads and baselines are those of robustSpread and baseline for each channel, which read
   // every sample, so the worker that opens a file measures them there and sends them along.
-  setRecording(recording, colors = eventColors(recording.annotations), measured = {}) {
+  setRecording(recording, measured = {}) {
     const { channels } = recording;
     this.recording = recording;
-    this.events = recording.annotations.map((event, index) => ({ ...event, color: colors[index] }));
+    this.events = recording.annotations;
     this.spreads = measured.spreads ?? channels.map(({ data }) => robustSpread(data));
     this.baselines = measured.baselines ?? channels.map(({ data, fs }) => baseline(data, fs));
     channels.forEach(({ data }, row) => {
@@ -588,31 +566,31 @@ export class TraceView {
     this.drawAxis(ticks, events, color);
   }
 
-  // A marker at each annotation in its colour, with a shaded span when it lasts a while.
-  // Markers in one pixel column cover each other, so only the one on top is drawn, which
-  // keeps a window of thousands of annotations quick to draw. The dashes start from the top
-  // of the plot, so they don't shift when the canvas moves.
+  // A marker at each annotation, with a shaded span when it lasts a while. Markers in one
+  // pixel column cover each other, so only one is drawn there, which keeps a window of
+  // thousands of annotations quick to draw. The dashes start from the top of the plot, so
+  // they don't shift when the canvas moves.
   drawEvents(events, top, bottom, color) {
     const { context } = this;
+    context.fillStyle = color('--event');
+    context.strokeStyle = color('--event');
     context.globalAlpha = 0.12;
-    for (const { time, duration, color: name } of events) {
+    for (const { time, duration } of events) {
       if (!(duration > 0)) continue;
       const x = Math.round(this.xOf(time)) + 0.5;
-      context.fillStyle = color(name);
       context.fillRect(x, top, this.xOf(time + duration) - x, bottom - top);
     }
     context.globalAlpha = 1;
     context.lineWidth = 1;
     context.setLineDash(DASH);
     const from = top - (top % DASH_LENGTH);
-    for (const { time, color: name } of lastInColumn(events, ({ time }) => this.xOf(time))) {
+    context.beginPath();
+    for (const { time } of lastInColumn(events, ({ time }) => this.xOf(time))) {
       const x = Math.round(this.xOf(time)) + 0.5;
-      context.strokeStyle = color(name);
-      context.beginPath();
       context.moveTo(x, from);
       context.lineTo(x, bottom);
-      context.stroke();
     }
+    context.stroke();
     context.setLineDash([]);
   }
 
@@ -629,10 +607,9 @@ export class TraceView {
       context.fillText(label, clamp(x, half + 4, width - half - 4), eventRow + TICK_ROW / 2 + 1);
     }
 
-    // Annotation names sit here so that they stay in view too. Each follows a mark in its
-    // colour under the marker's line, and is written in ink, which reads on any colour. Like
-    // the markers, only the last mark in a pixel column is drawn, and a name with no room for
-    // a letter is left out.
+    // Annotation names sit here so that they stay in view too. Each follows a mark under the
+    // marker's line, and is written in ink. Like the markers, only the last mark in a pixel
+    // column is drawn, and a name with no room for a letter is left out.
     const right = gutter + this.plotWidth();
     const character = context.measureText('0').width;
     const placeOf = ({ time }) => Math.max(gutter, this.xOf(time));
@@ -641,7 +618,7 @@ export class TraceView {
     marked.forEach((event, index) => {
       const x = placeOf(event);
       const next = index + 1 < marked.length ? placeOf(marked[index + 1]) : right;
-      context.fillStyle = color(event.color);
+      context.fillStyle = color('--event');
       context.fillRect(Math.round(x) - 1, 0, 3, EVENT_ROW - 3);
       const room = Math.min(next, right) - x - 12;
       if (room < 2 * character) return;

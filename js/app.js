@@ -3,14 +3,7 @@ import { BAND_RANGE, BANDS, bandShares } from './dsp.js';
 import { describe, filterRecording, isOff, NO_FILTERS, SETTINGS } from './filters.js';
 import { amount, count, decimalsFor, formatClock } from './format.js';
 import { infoGroups } from './info.js';
-import {
-  clamp,
-  eventColors,
-  GAIN_LIMITS,
-  sidewaysPixels,
-  TraceView,
-  windowChoices,
-} from './traces.js';
+import { clamp, GAIN_LIMITS, sidewaysPixels, TraceView, windowChoices } from './traces.js';
 
 const PREFERRED_WINDOW = 10;
 const GAIN_STEP = 1.4;
@@ -208,13 +201,11 @@ function showDetails(recording) {
   $('channel-names').textContent = recording.channels.map(({ label }) => label).join(', ');
 }
 
-function annotationButton({ time, text }, color) {
+function annotationButton({ time, text }) {
   const item = document.createElement('li');
   const button = document.createElement('button');
   const when = document.createElement('span');
   button.type = 'button';
-  // The same colour as its marker on the traces, so the list doubles as their key.
-  button.style.setProperty('--event', `var(${color})`);
   when.textContent = formatClock(time, Number.isInteger(time) ? 0 : 1);
   button.append(when, ` ${text}`);
   // A little of what came before stays in view.
@@ -223,13 +214,11 @@ function annotationButton({ time, text }, color) {
   return item;
 }
 
-function showAnnotations({ annotations }, colors) {
+function showAnnotations({ annotations }) {
   annotationSection.hidden = annotations.length === 0;
   // One at a time, because a recording can hold more of them than a call can take arguments.
   const items = document.createDocumentFragment();
-  annotations.forEach((annotation, index) => {
-    items.append(annotationButton(annotation, colors[index]));
-  });
+  for (const annotation of annotations) items.append(annotationButton(annotation));
   annotationList.replaceChildren(items);
 }
 
@@ -346,11 +335,10 @@ function show(recording, name, { start = 0, levels } = {}) {
   updateGainButtons();
   nameHeading.textContent = name;
   showDetails(recording);
-  const colors = eventColors(recording.annotations);
-  showAnnotations(recording, colors);
+  showAnnotations(recording);
   noteLine.textContent = recording.warnings.join(' ');
   noteLine.hidden = recording.warnings.length === 0;
-  view.setRecording(recording, colors, levels);
+  view.setRecording(recording, levels);
 
   // The longest windows depend on how many rows fit on screen, as measured now.
   const choices = windowChoices(recording, view.rowsDrawn());

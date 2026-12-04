@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   baseline,
-  eventColors,
   levelAt,
   robustSpread,
   sidewaysPixels,
@@ -113,44 +112,6 @@ test('counts ticks in whole days past the longest step', () => {
   const step = tickStep(1e9, 1000, 40);
   assert.ok(step > 86400);
   assert.equal(step % 86400, 0);
-});
-
-const events = (...texts) => texts.map((text, time) => ({ time, duration: 0, text }));
-
-test('annotations with the same text share a colour, and different texts differ', () => {
-  const colors = eventColors(events('Blink', 'Eyes closed', 'Blink', 'Eyes open'));
-  assert.equal(colors[0], colors[2]);
-  assert.equal(new Set(colors).size, 3);
-});
-
-test('the commonest kinds take the first colours, and ties keep their order', () => {
-  const colors = eventColors(events('Note', 'Spike', 'Arousal', 'Spike', 'Spike', 'Arousal'));
-  assert.deepEqual(colors, [
-    '--event-3',
-    '--event-1',
-    '--event-2',
-    '--event-1',
-    '--event-1',
-    '--event-2',
-  ]);
-});
-
-test('reads a kind past its case and spacing', () => {
-  const colors = eventColors(events('Eyes closed', 'eyes closed ', 'EYES CLOSED'));
-  assert.equal(new Set(colors).size, 1);
-});
-
-test('kinds past the palette share the grey of secondary text', () => {
-  const texts = Array.from({ length: 6 }, (_, index) => `Kind ${index}`);
-  const colors = eventColors(events(...texts));
-  assert.deepEqual(colors, [
-    '--event-1',
-    '--event-2',
-    '--event-3',
-    '--event-4',
-    '--ink-2',
-    '--ink-2',
-  ]);
 });
 
 const window = installDom();
@@ -281,9 +242,9 @@ function paints(canvas, property) {
   return values;
 }
 
-test('marks and names each kind of annotation in its own colour', () => {
+test('marks and names annotations in the annotation colour', () => {
   const root = window.document.documentElement;
-  const palette = { '--event-1': '#111111', '--event-2': '#222222', '--ink': '#000000' };
+  const palette = { '--event': '#111111', '--ink': '#000000' };
   for (const [name, value] of Object.entries(palette)) root.style.setProperty(name, value);
   const annotations = [
     { time: 1, duration: 0, text: 'Blink' },
@@ -298,12 +259,12 @@ test('marks and names each kind of annotation in its own colour', () => {
   for (const name of Object.keys(palette)) root.style.removeProperty(name);
 
   // The grid and the traces read colours this test leaves unset, so they come back empty.
-  assert.deepEqual(lines.filter(Boolean), ['#111111', '#222222', '#111111']);
-  // Each name's mark in its colour, then the name itself in ink.
+  assert.deepEqual(lines.filter(Boolean), ['#111111']);
+  // Each name's mark in the annotation colour, then the name itself in ink.
   assert.deepEqual(names.slice(-6), [
     '#111111',
     '#000000',
-    '#222222',
+    '#111111',
     '#000000',
     '#111111',
     '#000000',
@@ -554,11 +515,8 @@ test('a long recording with many channels offers windows by the rows drawn at on
   assert.deepEqual(windowChoices(recording, view.rowsDrawn()), [5, 10, 30, 60, 300]);
 });
 
-test('draws one marker in each pixel column, the one that shows', () => {
-  const root = window.document.documentElement;
-  root.style.setProperty('--event-1', '#111111');
-  root.style.setProperty('--event-2', '#222222');
-  // Two kinds alternating, ten to a pixel.
+test('draws one marker in each pixel column', () => {
+  // Ten to a pixel.
   const annotations = Array.from({ length: 20000 }, (_, i) => ({
     time: i / 2000,
     duration: 0,
@@ -566,17 +524,13 @@ test('draws one marker in each pixel column, the one that shows', () => {
   }));
   const { view, canvas, axis } = viewOf({ ...oneChannel(new Float32Array(2560)), annotations });
   view.setView(0, 10, 1);
-  const lines = paints(canvas, 'strokeStyle');
   canvas.getContext('2d').calls.length = 0;
   axis.getContext('2d').calls.length = 0;
   view.draw();
-  root.style.removeProperty('--event-1');
-  root.style.removeProperty('--event-2');
 
-  const markers = lines.filter(Boolean);
-  assert.ok(markers.length <= view.plotWidth() + 2, `${markers.length} markers`);
-  // Within each column the last annotation is odd, so its colour is the one drawn.
-  assert.ok(markers.every((value) => value === '#111111' || value === '#222222'));
+  // The grid and the trace take a few more moves of their own.
+  const moves = called(canvas, 'moveTo').length;
+  assert.ok(moves <= view.plotWidth() + 30, `${moves} moves`);
   assert.ok(called(axis, 'fillRect').length <= view.plotWidth() + 2);
   // No name has room for a letter.
   assert.ok(!drawn(axis).some((text) => /Odd|Even/.test(text)));
