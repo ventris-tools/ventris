@@ -12,6 +12,28 @@
 
 import { channelType, isSensor } from './channels.js';
 
+// The choices each setting offers, in hertz. Every high-pass sits below every low-pass, so no
+// pair of choices leaves nothing to pass.
+export const SETTINGS = [
+  { key: 'highpass', label: 'High-pass', choices: [0.1, 0.5, 1, 2] },
+  { key: 'lowpass', label: 'Low-pass', choices: [15, 30, 40, 70] },
+  { key: 'notch', label: 'Notch', choices: [50, 60] },
+];
+
+export const NO_FILTERS = Object.freeze({ highpass: null, lowpass: null, notch: null });
+
+export const isOff = (settings) => SETTINGS.every(({ key }) => settings[key] === null);
+
+// The filter in a few words, such as "0.5 to 70 Hz · 50 Hz notch", or '' for none.
+export function describe({ highpass, lowpass, notch }) {
+  const parts = [];
+  if (highpass !== null && lowpass !== null) parts.push(`${highpass} to ${lowpass} Hz`);
+  else if (highpass !== null) parts.push(`${highpass} Hz high-pass`);
+  else if (lowpass !== null) parts.push(`${lowpass} Hz low-pass`);
+  if (notch !== null) parts.push(`${notch} Hz notch`);
+  return parts.join(' · ');
+}
+
 // How narrow the notch is: at 50 Hz it takes out about 1.7 Hz around the mains frequency.
 export const NOTCH_Q = 30;
 

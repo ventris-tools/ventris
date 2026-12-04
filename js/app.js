@@ -1,9 +1,8 @@
 import { DEMO_START, demoRecording } from './demo.js';
 import { BAND_RANGE, BANDS, bandShares } from './dsp.js';
-import { filterRecording } from './filters.js';
+import { describe, filterRecording, isOff, NO_FILTERS, SETTINGS } from './filters.js';
 import { amount, count, decimalsFor, formatClock } from './format.js';
 import { infoGroups } from './info.js';
-import { describe, isOff, record, redo, startHistory, STEPS, undo } from './steps.js';
 import {
   clamp,
   eventColors,
@@ -69,22 +68,19 @@ const bandNote = $('band-note');
 const annotationSection = $('annotations');
 const annotationList = $('annotation-list');
 const filterChoices = $('filter-choices');
-const rawButton = $('show-raw');
 const filterStatus = $('filter-status');
 
 // length is how much of the recording is on screen, in seconds.
 //
-// filters is the history of the display filter's settings, which carries over to the next
-// recording. processed is the recording filtered with them, once it's ready, and raw says the
-// reader has asked to see the samples as recorded instead. untouched counts the channels a
-// filter leaves alone, and problem says why a recording couldn't be filtered.
+// filters are the display filter's settings, which carry over to the next recording.
+// processed is the recording filtered with them, once it's ready. untouched counts the
+// channels a filter leaves alone, and problem says why a recording couldn't be filtered.
 const state = {
   recording: null,
   start: 0,
   length: PREFERRED_WINDOW,
   gain: 1,
-  filters: startHistory(),
-  raw: false,
+  filters: NO_FILTERS,
   processed: null,
   filtering: false,
   untouched: 0,
@@ -118,15 +114,14 @@ function showHover(hit, announce = false) {
 
 const latestStart = () => Math.max(0, state.recording.duration - state.length);
 
-// The recording drawn: filtered once a filter is ready, unless the reader asked for raw.
-const onScreen = () => (state.raw || !state.processed ? state.recording : state.processed);
+// The recording drawn: filtered once a filter is ready.
+const onScreen = () => state.processed ?? state.recording;
 
 // What the traces show, in a few words, or '' with every filter off.
 function filterText() {
-  const settings = state.filters.present;
+  const settings = state.filters;
   if (isOff(settings)) return '';
   if (state.problem) return `Raw · ${FILTER_PROBLEMS[state.problem]}`;
-  if (state.raw) return 'Raw · filter paused';
   const label = describe(settings);
   if (state.filtering) return `Filtering ${label}…`;
   const unfiltered =
@@ -148,7 +143,7 @@ const scrollTime = (pixels) => moveTo(state.start + view.secondsFor(pixels));
 const view = new TraceView(canvas, $('axis'), showHover, scrollTime);
 
 // One list for each filter setting, with Off first.
-const filterSelects = STEPS.map(({ key, label, choices }) => {
+const filterSelects = SETTINGS.map(({ key, label, choices }) => {
   const choice = document.createElement('label');
   const name = document.createElement('span');
   const select = document.createElement('select');
@@ -161,7 +156,8 @@ const filterSelects = STEPS.map(({ key, label, choices }) => {
   );
   select.addEventListener('change', () => {
     const value = select.value === '' ? null : Number(select.value);
-    changeFilters({ ...state.filters.present, [key]: value });
+    state.filters = { ...state.filters, [key]: value };
+    applyFilters();
   });
   choice.append(name, select);
   filterChoices.append(choice);
@@ -284,9 +280,7 @@ function refresh() {
   const text = `${formatClock(start)} to ${formatClock(end)}`;
   const shown = count(recording.channels.length, 'channel');
   const filter = filterText();
-  const filtered = filter
-    ? ` ${filter.replace(/…$/, '')}. R switches between filtered and raw.`
-    : '';
+  const filtered = filter ? ` ${filter.replace(/…$/, '')}.` : '';
   positionText.textContent = text;
   position.setAttribute('aria-valuetext', text);
   canvas.setAttribute(
@@ -342,9 +336,8 @@ function show(recording, name, { start = 0, levels } = {}) {
     recording,
     start,
     gain: 1,
-    raw: false,
     processed: null,
-    filtering: !isOff(state.filters.present),
+    filtering: !isOff(state.filters),
     untouched: 0,
     problem: null,
   });
@@ -375,12 +368,10 @@ function show(recording, name, { start = 0, levels } = {}) {
 // The display filter's controls and status line, as the settings and the state of the
 // filtering stand.
 function showFilters() {
-  const settings = state.filters.present;
+  const settings = state.filters;
   for (const { key, select } of filterSelects) {
     select.value = settings[key] === null ? '' : String(settings[key]);
   }
-  rawButton.disabled = isOff(settings);
-  rawButton.setAttribute('aria-pressed', String(state.raw));
   const text = filterText();
   filterStatus.textContent = text;
   // A narrow screen cuts the line short, so pointing at it gives the whole of it.
@@ -401,8 +392,7 @@ function showSignals() {
 async function applyFilters() {
   filterRun += 1;
   const run = filterRun;
-  const { recording } = state;
-  const settings = state.filters.present;
+  const { recording, filters: settings } = state;
   state.problem = null;
   if (isOff(settings)) {
     Object.assign(state, { processed: null, filtering: false, untouched: 0 });
@@ -421,32 +411,6 @@ async function applyFilters() {
     untouched: result.untouched,
     problem: result.reason,
   });
-  showSignals();
-}
-
-// A new choice of filter is a step that can be undone. Choosing turns raw off, since the
-// reader wants to see what they chose.
-function changeFilters(settings) {
-  const history = record(state.filters, settings);
-  if (history === state.filters) return;
-  state.filters = history;
-  state.raw = false;
-  applyFilters();
-}
-
-// Undoes or redoes a change of filter, given undo or redo.
-function stepHistory(move) {
-  const history = move(state.filters);
-  if (history === state.filters) return;
-  state.filters = history;
-  state.raw = false;
-  applyFilters();
-}
-
-// Shows the samples as recorded, or the filtered ones again, without changing the filter.
-function toggleRaw() {
-  if (isOff(state.filters.present)) return;
-  state.raw = !state.raw;
   showSignals();
 }
 
@@ -564,20 +528,12 @@ position.addEventListener('input', () => {
   refresh();
 });
 windowSelect.addEventListener('change', () => setWindow(Number(windowSelect.value)));
-rawButton.addEventListener('click', toggleRaw);
 
 // Page keys follow the slider convention, where Page Up means later. The canvas keeps the
 // arrow keys for its cursor, so on the slider alone they step a tenth of a window.
 tracePanel.addEventListener('keydown', (event) => {
   const { recording, start, length } = state;
   if (!recording || event.defaultPrevented) return;
-  // R alone: with Cmd or Ctrl it reloads the page, which the browser should still do. Held
-  // down, it would flicker between the two.
-  if (event.key.toLowerCase() === 'r' && !event.metaKey && !event.ctrlKey && !event.altKey) {
-    event.preventDefault();
-    if (!event.repeat) toggleRaw();
-    return;
-  }
   const nudge = length / 10;
   const slider = event.target === position;
   const targets = {
@@ -608,15 +564,6 @@ tracePanel.addEventListener(
   },
   { passive: false },
 );
-
-// Undo and redo step through the filter's settings, wherever the focus is, except in the
-// dialog.
-document.addEventListener('keydown', (event) => {
-  if (event.key.toLowerCase() !== 'z' || !(event.metaKey || event.ctrlKey) || event.altKey) return;
-  if (loader.open || event.defaultPrevented) return;
-  event.preventDefault();
-  stepHistory(event.shiftKey ? redo : undo);
-});
 
 function changeGain(factor) {
   state.gain = clamp(state.gain * factor, ...GAIN_LIMITS);

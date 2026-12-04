@@ -536,11 +536,6 @@ function choose(key, value) {
   select.dispatchEvent(new window.Event('change', { bubbles: true }));
 }
 
-const pressWith = (target, key, init) =>
-  target.dispatchEvent(
-    new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }),
-  );
-
 const status = () => $('filter-status');
 const settled = () => until(() => /^(?:Filtered|Raw)/.test(status().textContent));
 // The value under the cursor. The readout writes a minus sign, which parseFloat doesn't read.
@@ -561,7 +556,7 @@ const offsetEdf = () =>
     { records: 30 },
   );
 
-test('offers a display filter with every setting off, and nothing to switch back from', async () => {
+test('offers a display filter with every setting off', async () => {
   await open('offset.edf', offsetEdf());
   assert.deepEqual(
     [...$('highpass').options].map((option) => option.textContent),
@@ -571,7 +566,6 @@ test('offers a display filter with every setting off, and nothing to switch back
     ['highpass', 'lowpass', 'notch'].map((key) => $(key).value),
     ['', '', ''],
   );
-  assert.equal($('show-raw').disabled, true);
   assert.equal(status().hidden, true);
   assert.doesNotMatch($('traces').getAttribute('aria-label'), /filter/i);
 });
@@ -587,84 +581,23 @@ test('a filter changes what is drawn and measured, and says so', async () => {
   assert.equal(status().hidden, false);
   assert.equal(status().textContent, 'Filtered 1 Hz high-pass · 1 channel unfiltered');
   assert.ok(Math.abs(reading()) < 31, `read ${reading()}`);
-  assert.equal($('show-raw').disabled, false);
   assert.match(
     $('traces').getAttribute('aria-label'),
-    /^Traces for 2 channels, from [^.]+\. Filtered 1 Hz high-pass · 1 channel unfiltered\. R switches between filtered and raw\./,
+    /^Traces for 2 channels, from [^.]+\. Filtered 1 Hz high-pass · 1 channel unfiltered\. Arrow keys/,
   );
   await until(() => $('band-note').textContent.endsWith(', filtered'));
   assert.equal($('band-note').textContent, '1 to 30 Hz · 1 EEG channel, filtered');
 });
 
-test('shows the raw signal from its button or R, and leaves Cmd+R to the browser', async () => {
-  const filtered = reading();
-  $('show-raw').click();
-  assert.equal($('show-raw').getAttribute('aria-pressed'), 'true');
-  assert.equal(status().textContent, 'Raw · filter paused');
-  assert.ok(reading() > 20);
-  await until(() => !$('band-note').textContent.endsWith(', filtered'));
-
-  pressWith($('traces'), 'r', { repeat: true });
-  assert.equal(status().textContent, 'Raw · filter paused');
-  press($('traces'), 'R');
-  assert.equal($('show-raw').getAttribute('aria-pressed'), 'false');
-  assert.equal(reading(), filtered);
-
-  const reload = new window.KeyboardEvent('keydown', {
-    key: 'r',
-    metaKey: true,
-    bubbles: true,
-    cancelable: true,
-  });
-  $('traces').dispatchEvent(reload);
-  assert.equal(reload.defaultPrevented, false);
-  assert.equal($('show-raw').getAttribute('aria-pressed'), 'false');
-});
-
-test('choosing a filter while raw shows the new filter', async () => {
-  $('show-raw').click();
+test('adds each filter chosen to the line under the traces', async () => {
   choose('notch', '50');
-  assert.equal($('show-raw').getAttribute('aria-pressed'), 'false');
   await settled();
   assert.equal(
     status().textContent,
     'Filtered 1 Hz high-pass · 50 Hz notch · 1 channel unfiltered',
   );
-});
-
-test('undoes and redoes filter changes from the keyboard, but not in the dialog', async () => {
-  pressWith(document.body, 'z', { ctrlKey: true });
-  await settled();
-  assert.equal($('notch').value, '');
-  assert.equal($('highpass').value, '1');
-  pressWith(document.body, 'z', { metaKey: true });
-  await until(() => status().hidden);
-  assert.equal($('highpass').value, '');
-  assert.equal($('show-raw').disabled, true);
-
-  pressWith(document.body, 'Z', { ctrlKey: true, shiftKey: true });
-  await settled();
-  assert.equal($('highpass').value, '1');
-
-  $('open-recording').click();
-  pressWith($('choose-file'), 'z', { ctrlKey: true });
-  assert.equal($('highpass').value, '1');
-  $('close-loader').click();
-
-  // A new choice after an undo forgets what could be redone, and Alt turns undo off.
-  choose('notch', '60');
-  await settled();
-  pressWith(document.body, 'z', { ctrlKey: true, shiftKey: true });
-  assert.equal($('notch').value, '60');
-  pressWith(document.body, 'z', { ctrlKey: true, altKey: true });
-  assert.equal($('notch').value, '60');
-  pressWith(document.body, 'z', { ctrlKey: true });
-  await settled();
-  assert.equal($('notch').value, '');
-
-  // Choosing what's already chosen is no change at all.
-  choose('highpass', '1');
-  assert.equal(status().textContent, 'Filtered 1 Hz high-pass · 1 channel unfiltered');
+  choose('notch', '');
+  await until(() => status().textContent === 'Filtered 1 Hz high-pass · 1 channel unfiltered');
 });
 
 test('carries the filter over to the next recording, which opens raw until it is filtered', async () => {
@@ -726,8 +659,5 @@ test('shows the raw signal and says why when memory runs out', () => {
 test('turning every filter off shows the recording as it is', async () => {
   for (const key of ['highpass', 'lowpass', 'notch']) choose(key, '');
   await until(() => status().hidden);
-  assert.equal($('show-raw').disabled, true);
   assert.ok(reading() > 20);
-  press($('traces'), 'r');
-  assert.equal($('show-raw').getAttribute('aria-pressed'), 'false');
 });

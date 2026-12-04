@@ -396,11 +396,6 @@ select {
 
 .filter-choice select { padding: 0 4px; font-size: var(--text-sm); }
 
-.show-raw { min-height: 34px; margin-top: 2px; padding: 0 8px; font-size: var(--text-sm); }
-
-/* Pressed, it turns dark, and its aria-pressed state and the status line say so too. */
-.show-raw[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--surface); }
-
 table { width: 100%; margin-top: 6px; border-collapse: collapse; }
 
 th {
@@ -695,7 +690,6 @@ kbd {
   .panel-controls .filter-controls { flex-basis: 100%; }
   .filter-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .filter-choice { grid-template-columns: none; gap: 4px; }
-  .show-raw { min-height: 44px; }
 
   .site-footer {
     flex-flow: row wrap;
