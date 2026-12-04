@@ -48,7 +48,6 @@ npm run format:check
 |---|---|
 | `js/recording.js` | Describes the recording every reader returns, and its shared limits |
 | `js/edf.js` | Reads EDF and EDF+ files |
-| `js/csv.js` | Reads EEG saved as CSV, with a header row and a column of times |
 | `js/open-worker.js` | Reads a file in a worker, so the page stays responsive, and measures each channel's spread and baseline |
 | `js/channels.js` | Reads the kind of each channel from its label |
 | `js/dsp.js` | Computes power spectra, band shares and time statistics |

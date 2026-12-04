@@ -17,9 +17,6 @@ const PREFERRED_WINDOW = 10;
 const GAIN_STEP = 1.4;
 const DEMO_NAME = 'Demo (synthetic data)';
 
-// EDF files turn up under many names, so only a name that says text picks the CSV reader.
-const TEXT_FILE = /\.(?:csv|tsv|txt)$/i;
-
 // A file that takes longer than this to read and open shows the dialog, so a drop gets a
 // response.
 const PROGRESS_DELAY = 150;
@@ -578,7 +575,7 @@ function failed(message) {
 // Reading a file and measuring its channels runs in a worker, which keeps the page free, so
 // the dialog can say what it's doing and be closed. The buffer moves to the worker rather
 // than being copied, and the worker stops once it has answered.
-function openInWorker(buffer, reader) {
+function openInWorker(buffer) {
   const worker = new Worker(new URL('./open-worker.js', import.meta.url), { type: 'module' });
   opener = worker;
   return new Promise((resolve, reject) => {
@@ -587,12 +584,12 @@ function openInWorker(buffer, reader) {
     const lost = () => reject({ kind: 'other' });
     worker.onerror = lost;
     worker.onmessageerror = lost;
-    worker.postMessage({ buffer, reader }, [buffer]);
+    worker.postMessage({ buffer }, [buffer]);
   }).finally(() => worker.terminate());
 }
 
-// A reader's own error says what's wrong with the file, so it's shown as it is.
-const readerSaid = (error) => error?.kind === 'edf' || error?.kind === 'csv';
+// The reader's own error says what's wrong with the file, so it's shown as it is.
+const readerSaid = (error) => error?.kind === 'edf';
 
 // Reading can take a while, so whatever was opened last is what stays on screen.
 async function openFile(file) {
@@ -605,7 +602,7 @@ async function openFile(file) {
     const buffer = await file.arrayBuffer();
     if (request !== openRequest) return;
     chooseLabel.textContent = 'Opening…';
-    const result = await openInWorker(buffer, TEXT_FILE.test(file.name) ? 'csv' : 'edf');
+    const result = await openInWorker(buffer);
     if (request !== openRequest) return;
     opened(result, file.name);
   } catch (error) {

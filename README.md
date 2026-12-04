@@ -2,7 +2,7 @@
 
 **Look inside an EEG recording in seconds, right in your browser.**
 
-Open an EDF, EDF+ or CSV file to see its signals, frequency bands, annotations and header details on one screen. There's nothing to install, and the file never leaves your computer.
+Open an EDF or EDF+ file to see its signals, frequency bands, annotations and header details on one screen. There's nothing to install, and the file never leaves your computer.
 
 **[Open Ventris](https://ventris-tools.github.io/ventris/)** and drop in a recording, or start with the built-in demo.
 
@@ -30,7 +30,6 @@ Your browser reads the file, and Ventris has no code that sends it anywhere. Its
 Ventris is an early preview. It's a research tool, not a medical device.
 
 - BDF files aren't supported yet.
-- A CSV file needs a header row and a column of times.
 - It doesn't re-reference or export signals.
 - The whole file is read into memory, so a very large recording may not open.
 

@@ -1,12 +1,11 @@
 // The shape of a recording, which every reader returns and the rest of the app reads:
 //
-//   format       'EDF', 'EDF+', 'CSV' or 'Synthetic'
+//   format       'EDF', 'EDF+' or 'Synthetic'
 //   duration     its length in seconds
 //   channels     { label, unit, fs, data } for each signal, data a Float32Array
 //   annotations  { time, duration, text } for each, in seconds and sorted by time
 //   warnings     sentences about the file, shown under its name
-//   info         the details below, null for anything the file doesn't say, and for a CSV
-//                firstTime, the clock reading of its first sample
+//   info         the details below, null for anything the file doesn't say
 //
 // test/recording.test.js checks that every reader keeps to it.
 

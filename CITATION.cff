@@ -3,7 +3,7 @@ message: If you use Ventris in your research, please cite it as below.
 type: software
 title: Ventris
 abstract: >-
-  Ventris opens EEG recordings saved as EDF or CSV in the browser to explore
+  Ventris opens EEG recordings saved as EDF or EDF+ in the browser to explore
   their signals, annotations and frequency bands. Everything runs in the
   browser, so recordings never leave the computer.
 authors:
@@ -17,6 +17,5 @@ url: https://ventris-tools.github.io/ventris/
 keywords:
   - EEG
   - EDF
-  - CSV
   - neuroscience
   - signal processing
