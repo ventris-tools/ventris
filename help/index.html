@@ -12,7 +12,6 @@
   <link rel="preload" href="../fonts/JetBrainsMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../fonts/JetBrainsMono-Medium.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../styles.css">
-  <script src="../js/theme.js"></script>
 </head>
 <body class="help">
   <svg hidden>
@@ -21,8 +20,6 @@
       <path class="brand-v" d="M9 11.5 16 23l7-11.5"/>
     </symbol>
     <!-- From Octicons v19 (https://github.com/primer/octicons), MIT license. See licenses/octicons.txt. -->
-    <symbol id="icon-moon" viewBox="0 0 16 16"><path d="M9.598 1.591a.749.749 0 0 1 .785-.175 7.001 7.001 0 1 1-8.967 8.967.75.75 0 0 1 .961-.96 5.5 5.5 0 0 0 7.046-7.046.75.75 0 0 1 .175-.786Zm1.616 1.945a7 7 0 0 1-7.678 7.678 5.499 5.499 0 1 0 7.678-7.678Z"/></symbol>
-    <symbol id="icon-sun" viewBox="0 0 16 16"><path d="M8 12a4 4 0 1 1 0-8 4 4 0 0 1 0 8Zm0-1.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Zm5.657-8.157a.75.75 0 0 1 0 1.061l-1.061 1.06a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734l1.06-1.06a.75.75 0 0 1 1.06 0Zm-9.193 9.193a.75.75 0 0 1 0 1.06l-1.06 1.061a.75.75 0 1 1-1.061-1.06l1.06-1.061a.75.75 0 0 1 1.061 0ZM8 0a.75.75 0 0 1 .75.75v1.5a.75.75 0 0 1-1.5 0V.75A.75.75 0 0 1 8 0ZM3 8a.75.75 0 0 1-.75.75H.75a.75.75 0 0 1 0-1.5h1.5A.75.75 0 0 1 3 8Zm13 0a.75.75 0 0 1-.75.75h-1.5a.75.75 0 0 1 0-1.5h1.5A.75.75 0 0 1 16 8Zm-8 5a.75.75 0 0 1 .75.75v1.5a.75.75 0 0 1-1.5 0v-1.5A.75.75 0 0 1 8 13Zm3.536-1.464a.75.75 0 0 1 1.06 0l1.061 1.06a.75.75 0 0 1-1.06 1.061l-1.061-1.06a.75.75 0 0 1 0-1.061ZM2.343 2.343a.75.75 0 0 1 1.061 0l1.06 1.061a.751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018l-1.06-1.06a.75.75 0 0 1 0-1.06Z"/></symbol>
     <symbol id="icon-github" viewBox="0 0 16 16"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></symbol>
   </svg>
 
@@ -41,8 +38,6 @@
         <ul>
           <li><a href="#privacy">Privacy</a></li>
           <li><a href="#open">Open a recording</a></li>
-          <li><a href="#links">Open by link</a></li>
-          <li><a href="#csv">CSV files</a></li>
           <li><a href="#demo">The demo</a></li>
         </ul>
       </div>
@@ -51,7 +46,6 @@
         <ul>
           <li><a href="#traces">Read the traces</a></li>
           <li><a href="#moving">Move through</a></li>
-          <li><a href="#zoom">Zoom in</a></li>
           <li><a href="#filters">Display filter</a></li>
           <li><a href="#keyboard">Keyboard</a></li>
         </ul>
@@ -61,15 +55,12 @@
         <ul>
           <li><a href="#bands">Frequency bands</a></li>
           <li><a href="#annotations">Annotations</a></li>
-          <li><a href="#event-power">Event-related power</a></li>
-          <li><a href="#time-domain">Time domain</a></li>
           <li><a href="#info">Info</a></li>
         </ul>
       </div>
       <div>
         <p>More</p>
         <ul>
-          <li><a href="#theme">Light and dark</a></li>
           <li><a href="#limits">Limits</a></li>
           <li><a href="#source">Source code</a></li>
         </ul>
@@ -77,10 +68,6 @@
     </nav>
 
     <div class="site-tools">
-      <button class="tool theme-toggle" type="button" aria-label="Switch between light and dark mode">
-        <svg class="to-dark" width="18" height="18" aria-hidden="true"><use href="#icon-moon"/></svg>
-        <svg class="to-light" width="18" height="18" aria-hidden="true"><use href="#icon-sun"/></svg>
-      </button>
       <a class="tool github-link" href="https://github.com/ventris-tools/ventris" aria-label="Ventris on GitHub" title="GitHub">
         <svg width="18" height="18" aria-hidden="true"><use href="#icon-github"/></svg>
       </a>
@@ -93,39 +80,10 @@
 
     <h2 id="privacy">Your recordings stay with you</h2>
     <p>Everything runs in your browser, so your recordings never leave your computer. Nothing is uploaded.</p>
-    <p>Opening a public recording by link is the one time Ventris uses the network. It downloads that file and nothing else. Amazon and GitHub see your IP address and which file you asked for, as they would if you downloaded it yourself.</p>
 
     <h2 id="open">Open a recording</h2>
-    <p>Select Open a recording and choose an EDF, EDF+ or CSV file, or drop a file anywhere on the page.</p>
+    <p>Select Open a recording and choose an EDF or EDF+ file, or drop a file anywhere on the page.</p>
     <p>The whole file is read into your browser's memory, so a very large recording may not open.</p>
-
-    <h2 id="links">Open a public recording by link</h2>
-    <p>Ventris can open a recording from a <a href="https://nemar.org">NEMAR</a> dataset straight from GitHub. Find the file in a repository of the <a href="https://github.com/nemarDatasets">nemarDatasets</a> organization, copy its address, and paste it under Open a recording. The address looks like this:</p>
-    <p class="example"><code>https://github.com/nemarDatasets/on003194/blob/main/sub-NEPO01/ses-Nepopre/eeg/sub-NEPO01_ses-Nepopre_task-taskprenepo_eeg.edf</code></p>
-    <p>A link to the same file in OpenNeuro's public bucket, starting <code>https://s3.amazonaws.com/openneuro.org/</code>, works too.</p>
-    <p>GitHub keeps only a small pointer for each recording, so Ventris downloads the file from OpenNeuro's copy and checks it against the size and the MD5 or SHA hash in the pointer. What you see is the version the link names.</p>
-    <p>Once it opens, the address bar links to the recording, so you can share the view or come back to it.</p>
-    <table>
-      <tbody>
-        <tr><th scope="row">Datasets starting <code>on</code></th><td>NEMAR mirrors these from OpenNeuro, and they open.</td></tr>
-        <tr><th scope="row">Datasets starting <code>nm</code></th><td>NEMAR's own datasets don't open yet. Their files are public, but their storage doesn't let a web page download them.</td></tr>
-        <tr><th scope="row">File types</th><td>EDF only. Link to one recording, a file ending in <code>.edf</code>, not to a dataset or a folder.</td></tr>
-        <tr><th scope="row">Size</th><td>Up to 1 GB. Download a larger recording and open it as a file.</td></tr>
-      </tbody>
-    </table>
-
-    <h2 id="csv">CSV files</h2>
-    <p>A CSV file needs a header row that names its columns, then one row per sample. Lab Streaming Layer recordings are often saved this way, and so is MNE-Python's <code>to_data_frame()</code>. Files split by tabs or semicolons work too.</p>
-    <table>
-      <tbody>
-        <tr><th scope="row">Time</th><td>A column named <code>time</code> or <code>timestamp</code>, in seconds, or in milliseconds when the name ends in <code>ms</code>. A file without one can't be opened.</td></tr>
-        <tr><th scope="row">Channels</th><td>Every other column of numbers. A unit at the end of a name, as in <code>Fz [uV]</code>, becomes the channel's unit. Without one, values show as they are in the file.</td></tr>
-        <tr><th scope="row">Events</th><td>A column that is empty in most rows, such as a marker stream. Each value in it becomes an annotation.</td></tr>
-        <tr><th scope="row">Left out</th><td>Row numbers, and columns of words such as formatted dates.</td></tr>
-      </tbody>
-    </table>
-    <p>The sample rate comes from the usual step between times. A rate within 0.5% of one that devices use, such as 250.25 Hz for 250 Hz, counts as that rate. If the times jump anywhere, a note says the recording has gaps.</p>
-    <p>A CSV says nothing about filters or the participant, so those show as Unknown. Info gives the first timestamp, which lines up files from one session.</p>
 
     <h2 id="demo">The demo</h2>
     <p>Ventris opens on a demo. It's generated data for trying out Ventris, not a real recording.</p>
@@ -146,12 +104,6 @@
       </tbody>
     </table>
 
-    <h2 id="zoom">Zoom in</h2>
-    <p>Drag a box across the traces with the mouse to zoom to that stretch of time and those channels. The channels you keep share the height of the view, so their traces grow.</p>
-    <p>A flat drag zooms time alone, and a tall, narrow drag zooms channels alone. Drag down the channel names to pick channels.</p>
-    <p>While you're zoomed, the slider, swipes and keys move through time as usual, and the Window list says Zoomed.</p>
-    <p>Double-click the traces, press <kbd>Escape</kbd> or select Reset zoom to see the whole window and every channel again. If you haven't moved, you're back where you started.</p>
-
     <h2 id="filters">Display filter</h2>
     <p>The Display filter lists filter the traces as they're drawn. The file never changes, and the line under the traces says which filters are on.</p>
     <table>
@@ -159,28 +111,22 @@
         <tr><th scope="row">High-pass</th><td>Takes out offsets and slow drift below the frequency you choose.</td></tr>
         <tr><th scope="row">Low-pass</th><td>Takes out fast activity above the frequency you choose, such as muscle. EMG channels keep theirs, since that's what they measure.</td></tr>
         <tr><th scope="row">Notch</th><td>Takes out mains hum at 50 or 60 Hz, though not its harmonics.</td></tr>
-        <tr><th scope="row">Montage</th><td>Re-references the EEG channels. Average takes the mean of them all away from each. Laplacian takes the mean of each electrode's nearest neighbours away from it, which sharpens activity under the electrode, such as the mu rhythm over C3 and C4.</td></tr>
-        <tr><th scope="row">Show raw</th><td>Draws the samples as recorded, to compare. Select it again, or press <kbd>R</kbd>, to go back to the filtered traces.</td></tr>
       </tbody>
     </table>
     <p>Each filter runs forwards and then backwards, so nothing shifts in time and peaks stay under their annotations. Running twice halves the signal at the cutoff frequency, as MNE-Python's IIR filters do. The high-pass and low-pass are second-order Butterworth filters, and the notch is the one SciPy's <code>iirnotch</code> makes, with a Q of 30.</p>
     <p>Channels from sensors, such as triggers, breathing belts and oximeters, stay as recorded, and the line under the traces says how many. A filter too close to half a channel's sample rate is left out for that channel.</p>
-    <p>A montage runs after the filters, on EEG channels sampled at the same rate. It leaves out bipolar pairs such as Fp1-F7, ear and mastoid references, flat channels and every other kind of channel. A Laplacian finds neighbours from 10-10 electrode names, so it leaves out any channel whose name it doesn't know, and any with fewer than two neighbours. Each row a montage changes says so after its name, as in C3−avg or C3−lap, and the line under the traces counts the EEG channels it left alone.</p>
-    <p>The traces, their ± figures, the value you point at and the frequency bands follow the filter. The time domain figures and Info describe the file as recorded.</p>
-    <p>Filters stay on when you open another recording. Undo a change of filter with <kbd>Ctrl</kbd> <kbd>Z</kbd>, or <kbd>Cmd</kbd> <kbd>Z</kbd> on a Mac, and redo it by adding <kbd>Shift</kbd>.</p>
+    <p>The traces, their ± figures, the value you point at and the frequency bands follow the filter. Info describes the file as recorded.</p>
+    <p>Filters stay on when you open another recording. Set every list to Off to see the samples as recorded.</p>
     <p>Gaps in a recording are filtered as if they weren't there, so a filter can ring for a few seconds after one. A recording with more than 150 million samples to filter stays raw.</p>
 
     <h2 id="keyboard">Keyboard</h2>
-    <p>Select the traces or the slider first, except to undo.</p>
+    <p>Select the traces or the slider first.</p>
     <table>
       <tbody>
         <tr><th scope="row"><kbd>Page Up</kbd> <kbd>Page Down</kbd></th><td>Move one window later or earlier.</td></tr>
         <tr><th scope="row"><kbd>Home</kbd> <kbd>End</kbd></th><td>Go to the start or the end.</td></tr>
         <tr><th scope="row">Arrow keys on the traces</th><td>Move the cursor to read values: left and right through time, up and down between channels.</td></tr>
         <tr><th scope="row">Arrow keys on the slider</th><td>Move a tenth of a window.</td></tr>
-        <tr><th scope="row"><kbd>Escape</kbd></th><td>Undo a zoom.</td></tr>
-        <tr><th scope="row"><kbd>R</kbd></th><td>Switch between the filtered and the raw traces.</td></tr>
-        <tr><th scope="row"><kbd>Ctrl</kbd> <kbd>Z</kbd></th><td>Undo a change of filter, from anywhere on the page. Add <kbd>Shift</kbd> to redo. On a Mac, use <kbd>Cmd</kbd>.</td></tr>
       </tbody>
     </table>
 
@@ -191,47 +137,17 @@
     <p>With a display filter on, the bands measure the filtered traces, and the line says so.</p>
 
     <h2 id="annotations">Annotations</h2>
-    <p>Annotations in an EDF+ file, and events in a CSV file, appear on the time axis. Select one in the list to jump to it.</p>
-    <p>The four commonest kinds of annotation each get a colour, on the traces and in the list. The colours stay apart for colour-blind readers too. Any further kinds are grey, and every annotation keeps its name.</p>
-
-    <h2 id="event-power">Event-related power</h2>
-    <p>This section shows how the power in a band falls or rises around one kind of annotation, averaged over its events. A fall is an event-related desynchronization (ERD), and a rise an event-related synchronization (ERS). The mu and beta rhythms over the motor cortex fall when a hand moves, or is imagined moving, most of all on the other side of the head: at C4 for the left hand and C3 for the right. A difference too small to see in single trials can show in the average.</p>
-    <p>Open the section, then choose:</p>
-    <table>
-      <tbody>
-        <tr><th scope="row">Average</th><td>The kinds of annotation to average, each drawn as a curve of its own. Kinds you choose stay chosen for the next recording that has them. Otherwise every kind with a colour starts chosen.</td></tr>
-        <tr><th scope="row">Band</th><td>8 to 30 Hz, which takes in both rhythms, or mu, 8 to 13 Hz, or beta, 13 to 30 Hz.</td></tr>
-        <tr><th scope="row">Baseline</th><td>What 0 dB stands for: the power in the second before the events, or the power during another kind of annotation, such as rest. A rest annotation counts from its onset for its duration, or for 4.5 s if it has none.</td></tr>
-        <tr><th scope="row">Channels</th><td>The channels to chart, such as <code>C3 C4</code>, by label or by the electrode a label names, so C3 finds <code>C3..</code> and <code>EEG C3-A2</code>. Separate names with commas if they have spaces in them. Left empty, the chart follows the row the cursor rests on.</td></tr>
-      </tbody>
-    </table>
-    <p>Each event's epoch runs from 1 s before its onset to 4.5 s after. The signal is band-passed, squared, smoothed over half a second and averaged across the events, then given in decibels against the baseline, where −3 dB is half the power. An event too near either end of the recording for a whole epoch is left out. The band-pass is a fourth-order Butterworth high-pass and low-pass, run forwards and backwards like the display filter, over each epoch and a second of the recording on either side.</p>
-    <p>Each curve has the colour of its annotations, and dashes of its own. The key under each chart names the kinds, counts the events averaged, and gives each kind's mean from 0.5 to 3.5 s after the onset, which leaves out the response to the onset itself. The charts share a scale, so their heights compare.</p>
-    <p>It measures the traces as drawn, with the display filter and montage, or as recorded while Show raw is on, and the line under the charts says which. A Laplacian montage brings out the mu rhythm under C3 and C4. A band reaching 30 Hz needs a sample rate above 66.7 Hz.</p>
-    <p>Ventris opens one file at a time, so it averages only that file's events. A motor imagery run of PhysioNet's EEG Motor Movement/Imagery dataset holds 7 or 8 events of each kind, so expect a noisy average, where a few dB either way can be chance. Studies average many more, over several runs.</p>
-
-    <h2 id="time-domain">Time domain</h2>
-    <p>These figures cover the whole recording as recorded, pooled across the EEG channels. The line under them says how many, and says "as recorded" while a display filter is on. EEG channels in a different unit from the first one are left out.</p>
-    <table>
-      <tbody>
-        <tr><th scope="row">Overall SD</th><td>The standard deviation of all those samples together.</td></tr>
-        <tr><th scope="row">Lowest SD, Highest SD</th><td>The channels with the smallest and largest standard deviation, leaving out flat ones.</td></tr>
-        <tr><th scope="row">Flat channels</th><td>How many channels hold one value throughout.</td></tr>
-      </tbody>
-    </table>
+    <p>Annotations in an EDF+ file appear on the time axis. Select one in the list to jump to it.</p>
 
     <h2 id="info">Info</h2>
     <p>These details come from the file's header. For an EDF file they follow MNE-Python's EDF reader, so they usually match <code>mne.io.read_raw_edf</code>.</p>
     <p>EOG, EMG and ECG channels are read from their labels and stay out of the EEG measures.</p>
 
-    <h2 id="theme">Light and dark</h2>
-    <p>Ventris follows your system's theme until you pick one with the switch next to Help. Your choice stays in this browser.</p>
-
     <h2 id="limits">Limits</h2>
     <ul>
       <li>Ventris is a research tool, not a medical device.</li>
       <li>BDF files aren't supported yet.</li>
-      <li>It doesn't export signals.</li>
+      <li>It doesn't re-reference or export signals.</li>
     </ul>
 
     <h2 id="source">Source code</h2>

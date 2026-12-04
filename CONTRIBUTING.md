@@ -34,7 +34,7 @@ npm run lint
 npm run format:check
 ```
 
-`npm run coverage` fails if coverage falls below the floors in `package.json`. Raise the floors when coverage improves, so that it can't slip back.
+`npm run coverage` fails if coverage falls below the floors in `package.json`. They're set to catch a module with no tests at all, not to demand a test for every branch: test what a reader relies on.
 
 `test/support/scipy-filters.js` holds SciPy's answers for the display filters, which `test/filters.test.js` checks against. CI has no Python, so they're committed. To change a case, edit `test/support/scipy-filters.py` and rerun it as its header says.
 
@@ -48,36 +48,23 @@ npm run format:check
 |---|---|
 | `js/recording.js` | Describes the recording every reader returns, and its shared limits |
 | `js/edf.js` | Reads EDF and EDF+ files |
-| `js/csv.js` | Reads EEG saved as CSV, with a header row and a column of times |
 | `js/open-worker.js` | Reads a file in a worker, so the page stays responsive, and measures each channel's spread and baseline |
 | `js/channels.js` | Reads the kind of each channel from its label |
-| `js/dsp.js` | Computes power spectra, band shares and time statistics |
+| `js/dsp.js` | Computes power spectra and band shares |
 | `js/filters.js` | Filters the traces for display: a high-pass, a low-pass and a mains notch |
-| `js/montage.js` | Re-references the EEG channels for display: a common average or a surface Laplacian |
-| `js/erd.js` | Averages band power around each kind of annotation, the event-related desynchronization and synchronization |
-| `js/steps.js` | Holds the display's settings, runs the steps in order, and keeps their undo history |
 | `js/format.js` | Writes times and amounts for the interface |
 | `js/info.js` | Builds the rows of the details panel |
-| `js/remote.js` | Reads a link to a public recording on NEMAR or OpenNeuro, and downloads it |
-| `js/md5.js` | Hashes a download with MD5, which Web Crypto lacks, to check it against its pointer |
 | `js/demo.js` | Generates the synthetic demo recording |
 | `js/traces.js` | Draws the traces and the time axis, and handles the cursor |
-| `js/theme.js` | Sets the light or dark theme and remembers the choice in the browser |
 | `js/app.js` | Connects the interface |
 
 `index.html` preloads the modules so that the browser fetches them together. A new module has to be added there, and a test fails until it is.
 
 ## Colour
 
-Ventris has to work for colour-blind people. About 1 man in 12 and 1 woman in 200 can't tell some reds from some greens, and every colour in the app is chosen with them in mind:
+Ventris has to work for colour-blind people, so nothing is said by colour alone. A colour always comes with a name, a number, a shape or a place that says the same thing: annotations carry their names, and the band bars carry their shares.
 
-- Nothing is said by colour alone. A colour always comes with a name, a number, a shape or a place that says the same thing. Annotations carry their names, and the band bars carry their shares.
-- Colours that tell things apart, like the annotation colours, stay apart for everyone. In each theme, every two of them differ by at least 8 in OKLab ΔE (×100) under simulated protanopia and deuteranopia, using Machado, Oliveira and Fernandes (2009) at full severity, and by at least 15 for full colour vision. Any two annotations can sit side by side, so every pair counts, not only neighbours.
-- Marks are at least 3:1 against the background they're drawn on, and text is at least 4.5:1, so they hold up when hue doesn't.
-
-`test/colors.test.js` checks this for both themes and fails when a colour breaks it. Colours live as custom properties at the top of `styles.css`, and a new one goes there too, set for both themes and added to the test if it tells things apart.
-
-This is why only four kinds of annotation get a colour: no fifth colour stays apart from those four and the grey in both themes. Further kinds are grey, and their names tell them apart.
+Marks are at least 3:1 against the background they're drawn on, and text is at least 4.5:1, so they hold up when hue doesn't. `test/colors.test.js` checks this for both themes. Colours live as custom properties at the top of `styles.css`, and a new one goes there too, set for both themes.
 
 ## Where text goes
 
@@ -134,10 +121,10 @@ List everything that comes with its own license in [licenses/README.md](licenses
 
 ## Keeping recordings private
 
-The README promises that a recording never leaves the computer. The Content Security Policy blocks XHR, WebSockets and loads from other hosts, and fetch everywhere but the two places below, but it can't stop navigation or WebRTC, so the promise rests on the code too. Two checks protect it:
+The README promises that a recording never leaves the computer. The Content Security Policy blocks every connection and every load from other hosts, but it can't stop navigation or WebRTC, so the promise rests on the code too. Two checks protect it:
 
-- ESLint rejects network calls and navigation in `js/`. The one exception is `fetch` in `js/remote.js`, which downloads a public recording opened by link and sends nothing of its own.
-- `test/privacy.test.js` fails if the Content Security Policy in `index.html` or `help/index.html` changes. The policy in `index.html` lets `fetch` reach only the two places named in `js/remote.js`: OpenNeuro's public bucket and NEMAR's datasets on GitHub, each limited to its own folder.
+- ESLint rejects network calls and navigation in `js/`.
+- `test/privacy.test.js` fails if the Content Security Policy in `index.html` or `help/index.html` changes. Both pages allow no connections at all.
 
 The policy is set in a `<meta>` tag, and a worker doesn't inherit one. So inside `js/open-worker.js`, which holds every file opened, and inside the modules it imports, the policy blocks nothing, and only ESLint's check keeps them from sending anything.
 

@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import test from 'node:test';
 import { openRecording } from '../js/open-worker.js';
-import { buildCsv, lslCsv } from './support/csv.js';
 import { buildEdf } from './support/edf.js';
 import { installDom } from './support/dom.js';
 
@@ -67,12 +66,6 @@ async function open(name, buffer = edf()) {
   await wait(0);
 }
 
-// The time figures wait for their section to open, which tells the page in a task of its own.
-async function openTimes() {
-  $('time-domain').open = true;
-  await wait(0);
-}
-
 const press = (target, key) =>
   target.dispatchEvent(
     new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
@@ -88,27 +81,9 @@ test('opens the demo where a blink and the eyes closing share the first screen',
   assert.equal($('position-text').textContent, '0:13 to 0:23');
 });
 
-test('keeps the masthead to the logo and the name', () => {
-  const masthead = document.querySelector('.masthead');
-  assert.equal(masthead.textContent.trim(), 'Ventris');
-  assert.equal(masthead.querySelector('a, button'), null);
-});
-
-test('leaves explanations to the help page, apart from its two promises', () => {
-  assert.equal(document.querySelector('.panel-controls .note'), null);
+test('promises privacy and says it is not a medical device', () => {
   assert.match(document.querySelector('.loader-note').textContent, /never leave your computer/);
   assert.match(document.querySelector('.site-footer .note').textContent, /not a medical device/);
-});
-
-test('offers help, the theme switch and the GitHub link in the footer', () => {
-  const area = document.querySelector('.site-footer');
-  const help = area.querySelector('.help-link');
-  const link = area.querySelector('.github-link');
-  assert.equal(help.getAttribute('href'), 'help/');
-  assert.equal(help.textContent.trim(), 'Help');
-  assert.ok(area.querySelector('.theme-toggle'));
-  assert.equal(link.href, 'https://github.com/ventris-tools/ventris');
-  assert.equal(link.getAttribute('aria-label'), 'Ventris on GitHub');
 });
 
 test('opens help and GitHub in a new tab so that the recording stays open', () => {
@@ -122,7 +97,7 @@ test('opens help and GitHub in a new tab so that the recording stays open', () =
 
 test('every icon in use is defined on the page', () => {
   const uses = [...document.querySelectorAll('use')].map((use) => use.getAttribute('href'));
-  assert.ok(uses.length >= 5);
+  assert.ok(uses.length >= 4);
   for (const href of uses) assert.ok(document.querySelector(`symbol${href}`), href);
 });
 
@@ -130,7 +105,7 @@ test('preloads every module, so that they arrive together rather than one layer 
   const links = document.querySelectorAll('link[rel="modulepreload"]');
   const preloaded = [...links].map((link) => link.getAttribute('href'));
   const modules = readdirSync(new URL('../js/', import.meta.url))
-    .filter((name) => name !== 'app.js' && name !== 'theme.js')
+    .filter((name) => name !== 'app.js')
     .map((name) => `js/${name}`);
   assert.deepEqual(preloaded.sort(), modules.sort());
 });
@@ -161,10 +136,6 @@ test('lists annotations and jumps to them', async () => {
   assert.deepEqual(
     buttons.map(({ textContent }) => textContent),
     ['0:20 Eyes closed', '0:40 Eyes open'],
-  );
-  assert.deepEqual(
-    buttons.map(({ style }) => style.getPropertyValue('--event')),
-    ['var(--event-1)', 'var(--event-2)'],
   );
   buttons[1].click();
   assert.equal(Number($('position').value), 39);
@@ -211,29 +182,10 @@ test('offers the demo only while something else is open', async () => {
   assert.equal($('position-text').textContent, '0:13 to 0:23');
 });
 
-test('captions the bands and the time figures with what they cover', async () => {
+test('captions the bands with what they cover', async () => {
   const caption = '1 to 30 Hz · 8 EEG channels';
   await until(() => $('band-note').textContent === caption);
   assert.equal($('band-note').textContent, caption);
-  await openTimes();
-  assert.equal($('time-note').textContent, 'Whole file · 8 EEG channels');
-});
-
-test('works out the time figures only once their section is opened, once per recording', async (t) => {
-  $('time-domain').open = false;
-  await wait(0);
-  await open('closed.edf');
-  assert.equal($('time-rows').children.length, 0);
-  assert.equal($('time-note').textContent, '');
-  await openTimes();
-  assert.equal($('time-note').textContent, 'Whole file · 1 EEG channel');
-  const filled = t.mock.method($('time-rows'), 'replaceChildren');
-  $('time-domain').open = false;
-  await wait(0);
-  await openTimes();
-  assert.equal(filled.mock.callCount(), 0);
-  $('open-recording').click();
-  $('show-demo').click();
 });
 
 test('a change of trace size measures no bands again, and a move does', async (t) => {
@@ -304,105 +256,6 @@ test('stops the trace size at its limits', () => {
   assert.equal($('gain-up').disabled, false);
 });
 
-const pointer = (type, clientX, clientY) =>
-  $('traces').dispatchEvent(new window.MouseEvent(type, { clientX, clientY, bubbles: true }));
-
-// Rows of the demo are 75 pixels high, and the plot starts well before 300 pixels in.
-function dragBox([x0, y0], [x1, y1]) {
-  pointer('pointerdown', x0, y0);
-  pointer('pointermove', x1, y1);
-  pointer('pointerup', x1, y1);
-}
-
-function slideTo(seconds) {
-  $('position').value = String(seconds);
-  $('position').dispatchEvent(new window.Event('input', { bubbles: true }));
-}
-
-const shownLength = () => 60 - Number($('position').max);
-
-test('a box drawn on the traces zooms to its time and channels, and a double-click undoes it', () => {
-  slideTo(20);
-  dragBox([300, 80], [500, 230]);
-  const label = $('traces').getAttribute('aria-label');
-  assert.match(label, /^Traces for 3 of 8 channels, from 0:2\d\.\d to 0:2\d\.\d\./);
-  assert.match(label, /Escape undoes the zoom/);
-  assert.match($('position-text').textContent, /^0:2\d\.\d to 0:2\d\.\d$/);
-  assert.ok(shownLength() < 5);
-  assert.equal($('reset-zoom').hidden, false);
-  assert.equal($('window').value, 'zoomed');
-  assert.equal($('window').selectedOptions[0].text, 'Zoomed');
-
-  $('traces').dispatchEvent(new window.MouseEvent('dblclick', { bubbles: true }));
-  assert.equal($('position-text').textContent, '0:20 to 0:30');
-  assert.match($('traces').getAttribute('aria-label'), /^Traces for 8 channels, from 0:20 to 0:30/);
-  assert.doesNotMatch($('traces').getAttribute('aria-label'), /Escape/);
-  assert.equal($('reset-zoom').hidden, true);
-  assert.equal($('window').value, '10');
-  assert.ok(![...$('window').options].some(({ value }) => value === 'zoomed'));
-});
-
-test('a zoom within a zoom still goes back to the window it began in', () => {
-  slideTo(20);
-  dragBox([300, 80], [700, 380]);
-  dragBox([350, 10], [500, 12]);
-  assert.match($('traces').getAttribute('aria-label'), /^Traces for 5 of 8 channels/);
-  $('reset-zoom').click();
-  assert.equal($('position-text').textContent, '0:20 to 0:30');
-});
-
-test('a zoom moved off its window comes back centred on what was on screen', () => {
-  slideTo(20);
-  dragBox([300, 100], [500, 100]);
-  for (let i = 0; i < 6; i += 1) press($('traces'), 'PageUp');
-  const start = Number($('position').value);
-  const middle = start + shownLength() / 2;
-  assert.ok(start > 30);
-  assert.equal(press($('traces'), 'Escape'), false);
-  assert.ok(Math.abs(Number($('position').value) + 5 - middle) < 1e-9);
-  assert.equal($('reset-zoom').hidden, true);
-  assert.equal(press($('traces'), 'Escape'), true);
-});
-
-test('Escape drops a drag under way before it undoes a zoom', () => {
-  slideTo(20);
-  dragBox([300, 100], [500, 100]);
-  const zoomed = $('position-text').textContent;
-  pointer('pointerdown', 300, 80);
-  pointer('pointermove', 500, 380);
-  press($('traces'), 'Escape');
-  pointer('pointerup', 500, 380);
-  assert.equal($('position-text').textContent, zoomed);
-  assert.equal($('reset-zoom').hidden, false);
-  press($('traces'), 'Escape');
-  assert.equal($('reset-zoom').hidden, true);
-});
-
-test('choosing a window ends a zoom', () => {
-  slideTo(20);
-  dragBox([300, 80], [500, 230]);
-  $('window').value = '30';
-  $('window').dispatchEvent(new window.Event('change'));
-  assert.equal(shownLength(), 30);
-  assert.equal($('reset-zoom').hidden, true);
-  assert.match($('traces').getAttribute('aria-label'), /^Traces for 8 channels/);
-  $('window').value = '10';
-  $('window').dispatchEvent(new window.Event('change'));
-});
-
-test('opening a recording ends a zoom', async () => {
-  dragBox([300, 80], [500, 230]);
-  await open('night.edf');
-  assert.equal($('reset-zoom').hidden, true);
-  assert.equal($('window').value, '10');
-  assert.match(
-    $('traces').getAttribute('aria-label'),
-    /^Traces for 1 channel, from 0:00 to 0:10\./,
-  );
-  $('open-recording').click();
-  $('show-demo').click();
-});
-
 test('opens an EDF file, resets the view and hides the empty annotation list', async () => {
   await open('night.edf');
   assert.equal($('recording-name').textContent, 'night.edf');
@@ -429,58 +282,6 @@ test('gives the real reason when bands cannot be measured', async () => {
   await open('belts.edf', buildEdf([{ label: 'Abdomen', samples: 256 }], { records: 10 }));
   await wait(80);
   assert.equal($('band-note').textContent, 'This recording has no EEG channels to measure.');
-  await openTimes();
-  assert.equal($('time-note').textContent, 'This recording has no EEG channels to measure.');
-});
-
-test('opens a CSV file, with its markers as annotations', async () => {
-  await open('S001-001_eeg.csv', lslCsv());
-  assert.equal($('recording-name').textContent, 'S001-001_eeg.csv');
-  assert.equal($('recording-note').hidden, true);
-  assert.deepEqual(
-    [...$('annotation-list').querySelectorAll('button')].map(({ textContent }) => textContent),
-    ['0:01 trial_start', '0:04 move', '0:06 cue_stop'],
-  );
-  assert.match($('info-acquisition').textContent, /CSV/);
-  assert.match($('info-acquisition').textContent, /250 Hz/);
-  assert.match($('info-filters').textContent, /Unknown/);
-  await openTimes();
-  assert.equal($('time-note').textContent, 'Whole file · 8 EEG channels');
-});
-
-test('opens tab-separated text by its name', async () => {
-  await open(
-    'session.tsv',
-    buildCsv(
-      ['time', 'Cz'],
-      [
-        [0, 1],
-        [0.004, 2],
-      ],
-      { delimiter: '\t' },
-    ),
-  );
-  assert.equal($('recording-name').textContent, 'session.tsv');
-});
-
-test('a CSV file it cannot read says why', async () => {
-  await open(
-    'table.csv',
-    buildCsv(
-      ['Cz', 'Pz'],
-      [
-        [1, 2],
-        [3, 4],
-      ],
-    ),
-  );
-  assert.equal($('loader').open, true);
-  assert.equal(
-    $('error').textContent,
-    'This CSV has no time column, so its sample rate is unknown.',
-  );
-  assert.equal($('recording-name').textContent, 'session.tsv');
-  $('close-loader').click();
 });
 
 test('a move drops the band measurement under way, so only the latest one shows', async (t) => {
@@ -568,7 +369,7 @@ test('a slow read opens the dialog so that a drop shows progress', async () => {
   slow.release();
   await until(() => !$('loader').open);
   assert.equal($('loader').open, false);
-  assert.equal($('choose-label').textContent, 'Choose an EDF or CSV file');
+  assert.equal($('choose-label').textContent, 'Choose an EDF file');
 });
 
 test('moves the file to the worker that opens it, rather than copying it', async () => {
@@ -587,16 +388,16 @@ test('says a file is being opened, and closing the dialog stops the worker openi
   const [worker] = workers;
   assert.equal($('loader').open, true);
   assert.equal($('choose-label').textContent, 'Opening…');
-  assert.deepEqual(worker.message, { buffer, reader: 'edf' });
+  assert.deepEqual(worker.message, { buffer });
   assert.deepEqual(worker.transfer, [buffer]);
 
   $('close-loader').click();
   assert.equal(worker.stopped, true);
   assert.equal($('choose-file').disabled, false);
-  assert.equal($('choose-label').textContent, 'Choose an EDF or CSV file');
+  assert.equal($('choose-label').textContent, 'Choose an EDF file');
 
   // An answer that comes anyway changes nothing.
-  worker.onmessage({ data: openRecording({ buffer: edf(), reader: 'edf' }).reply });
+  worker.onmessage({ data: openRecording({ buffer: edf() }).reply });
   await wait(0);
   assert.equal($('recording-name').textContent, before);
   assert.equal($('loader').open, false);
@@ -641,7 +442,7 @@ test('closing the dialog gives up on a file still being read', async () => {
   assert.equal($('loader').open, true);
   $('close-loader').click();
   assert.equal($('choose-file').disabled, false);
-  assert.equal($('choose-label').textContent, 'Choose an EDF or CSV file');
+  assert.equal($('choose-label').textContent, 'Choose an EDF file');
   slow.release();
   await wait(0);
   await wait(0);
@@ -650,14 +451,6 @@ test('closing the dialog gives up on a file still being read', async () => {
 
 test('the file picker offers every file, since EDF files turn up under many names', () => {
   assert.equal($('file-input').hasAttribute('accept'), false);
-});
-
-test('the link field takes an address written without https://', () => {
-  const input = $('link-input');
-  input.value = 'github.com/nemarDatasets/on003194/blob/main/sub-01/eeg/sub-01_eeg.edf';
-  assert.equal(input.checkValidity(), true);
-  input.value = '';
-  assert.equal(input.checkValidity(), false);
 });
 
 test('marks a drag over the page and clears it on drop', async () => {
@@ -721,14 +514,8 @@ function choose(key, value) {
   select.dispatchEvent(new window.Event('change', { bubbles: true }));
 }
 
-const pressWith = (target, key, init) =>
-  target.dispatchEvent(
-    new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }),
-  );
-
 const status = () => $('filter-status');
-// Filtering is done once the status line stops saying it's under way.
-const settled = () => until(() => !status().textContent.endsWith('…'));
+const settled = () => until(() => /^(?:Filtered|Raw)/.test(status().textContent));
 // The value under the cursor. The readout writes a minus sign, which parseFloat doesn't read.
 const reading = () =>
   Number.parseFloat($('readout').textContent.split(' · ').at(-1).replace('−', '-'));
@@ -747,7 +534,7 @@ const offsetEdf = () =>
     { records: 30 },
   );
 
-test('offers a display filter with every setting off, and nothing to switch back from', async () => {
+test('offers a display filter with every setting off', async () => {
   await open('offset.edf', offsetEdf());
   assert.deepEqual(
     [...$('highpass').options].map((option) => option.textContent),
@@ -757,7 +544,6 @@ test('offers a display filter with every setting off, and nothing to switch back
     ['highpass', 'lowpass', 'notch'].map((key) => $(key).value),
     ['', '', ''],
   );
-  assert.equal($('show-raw').disabled, true);
   assert.equal(status().hidden, true);
   assert.doesNotMatch($('traces').getAttribute('aria-label'), /filter/i);
 });
@@ -773,88 +559,23 @@ test('a filter changes what is drawn and measured, and says so', async () => {
   assert.equal(status().hidden, false);
   assert.equal(status().textContent, 'Filtered 1 Hz high-pass · 1 channel unfiltered');
   assert.ok(Math.abs(reading()) < 31, `read ${reading()}`);
-  assert.equal($('show-raw').disabled, false);
   assert.match(
     $('traces').getAttribute('aria-label'),
-    /^Traces for 2 channels, from [^.]+\. Filtered 1 Hz high-pass · 1 channel unfiltered\. R switches between filtered and raw\./,
+    /^Traces for 2 channels, from [^.]+\. Filtered 1 Hz high-pass · 1 channel unfiltered\. Arrow keys/,
   );
   await until(() => $('band-note').textContent.endsWith(', filtered'));
   assert.equal($('band-note').textContent, '1 to 30 Hz · 1 EEG channel, filtered');
-  await openTimes();
-  assert.equal($('time-note').textContent, 'Whole file · 1 EEG channel · as recorded');
 });
 
-test('shows the raw signal from its button or R, and leaves Cmd+R to the browser', async () => {
-  const filtered = reading();
-  $('show-raw').click();
-  assert.equal($('show-raw').getAttribute('aria-pressed'), 'true');
-  assert.equal(status().textContent, 'Raw · filter paused');
-  assert.ok(reading() > 20);
-  assert.equal($('time-note').textContent, 'Whole file · 1 EEG channel');
-  await until(() => !$('band-note').textContent.endsWith(', filtered'));
-
-  pressWith($('traces'), 'r', { repeat: true });
-  assert.equal(status().textContent, 'Raw · filter paused');
-  press($('traces'), 'R');
-  assert.equal($('show-raw').getAttribute('aria-pressed'), 'false');
-  assert.equal(reading(), filtered);
-
-  const reload = new window.KeyboardEvent('keydown', {
-    key: 'r',
-    metaKey: true,
-    bubbles: true,
-    cancelable: true,
-  });
-  $('traces').dispatchEvent(reload);
-  assert.equal(reload.defaultPrevented, false);
-  assert.equal($('show-raw').getAttribute('aria-pressed'), 'false');
-});
-
-test('choosing a filter while raw shows the new filter', async () => {
-  $('show-raw').click();
+test('adds each filter chosen to the line under the traces', async () => {
   choose('notch', '50');
-  assert.equal($('show-raw').getAttribute('aria-pressed'), 'false');
   await settled();
   assert.equal(
     status().textContent,
     'Filtered 1 Hz high-pass · 50 Hz notch · 1 channel unfiltered',
   );
-});
-
-test('undoes and redoes filter changes from the keyboard, but not in the dialog', async () => {
-  pressWith(document.body, 'z', { ctrlKey: true });
-  await settled();
-  assert.equal($('notch').value, '');
-  assert.equal($('highpass').value, '1');
-  pressWith(document.body, 'z', { metaKey: true });
-  await until(() => status().hidden);
-  assert.equal($('highpass').value, '');
-  assert.equal($('show-raw').disabled, true);
-  assert.equal($('time-note').textContent, 'Whole file · 1 EEG channel');
-
-  pressWith(document.body, 'Z', { ctrlKey: true, shiftKey: true });
-  await settled();
-  assert.equal($('highpass').value, '1');
-
-  $('open-recording').click();
-  pressWith($('link-input'), 'z', { ctrlKey: true });
-  assert.equal($('highpass').value, '1');
-  $('close-loader').click();
-
-  // A new choice after an undo forgets what could be redone, and Alt turns undo off.
-  choose('notch', '60');
-  await settled();
-  pressWith(document.body, 'z', { ctrlKey: true, shiftKey: true });
-  assert.equal($('notch').value, '60');
-  pressWith(document.body, 'z', { ctrlKey: true, altKey: true });
-  assert.equal($('notch').value, '60');
-  pressWith(document.body, 'z', { ctrlKey: true });
-  await settled();
-  assert.equal($('notch').value, '');
-
-  // Choosing what's already chosen is no change at all.
-  choose('highpass', '1');
-  assert.equal(status().textContent, 'Filtered 1 Hz high-pass · 1 channel unfiltered');
+  choose('notch', '');
+  await until(() => status().textContent === 'Filtered 1 Hz high-pass · 1 channel unfiltered');
 });
 
 test('carries the filter over to the next recording, which opens raw until it is filtered', async () => {
@@ -913,313 +634,8 @@ test('shows the raw signal and says why when memory runs out', () => {
   });
 });
 
-// Three EEG channels in a row, and an eye channel no montage mixes in.
-const montageEdf = () =>
-  buildEdf(
-    ['C3', 'Cz', 'C4', 'EOG left'].map((label, k) => ({
-      label,
-      samples: 256,
-      value: (record, i) => Math.round(200 * Math.sin((2 * Math.PI * (k + 3) * i) / 256)),
-    })),
-    { records: 30 },
-  );
-
-test('a montage re-references the EEG channels, marks the rows it changes and says so', async () => {
-  for (const key of ['highpass', 'lowpass', 'notch']) choose(key, '');
-  await open('montage.edf', montageEdf());
-  assert.deepEqual(
-    [...$('montage').options].map((option) => option.textContent),
-    ['Off', 'Average', 'Laplacian'],
-  );
-
-  choose('montage', 'laplacian');
-  assert.equal(status().textContent, 'Applying Laplacian…');
-  await settled();
-  // Only Cz has two neighbours here, C3 and C4, so it alone becomes a Laplacian.
-  assert.equal(status().textContent, 'Laplacian · 2 EEG channels not re-referenced');
-  press($('traces'), 'ArrowRight');
-  press($('traces'), 'ArrowDown');
-  assert.match($('readout').textContent, / · Cz−lap · /);
-
-  choose('montage', 'average');
-  await settled();
-  assert.equal(status().textContent, 'Average reference');
-  assert.match($('readout').textContent, / · Cz−avg · /);
-
-  choose('highpass', '1');
-  assert.equal(status().textContent, 'Filtering 1 Hz high-pass · average reference…');
-  await settled();
-  assert.equal(status().textContent, 'Filtered 1 Hz high-pass · average reference');
-
-  pressWith(document.body, 'z', { ctrlKey: true });
-  await settled();
-  assert.equal(status().textContent, 'Average reference');
-  $('show-raw').click();
-  assert.match($('readout').textContent, / · Cz · /);
-  $('show-raw').click();
-});
-
 test('turning every filter off shows the recording as it is', async () => {
-  for (const key of ['highpass', 'lowpass', 'notch', 'montage']) choose(key, '');
+  for (const key of ['highpass', 'lowpass', 'notch']) choose(key, '');
   await until(() => status().hidden);
-  assert.equal($('show-raw').disabled, true);
-  assert.match($('readout').textContent, / · Cz · /);
-  press($('traces'), 'r');
-  assert.equal($('show-raw').getAttribute('aria-pressed'), 'false');
-});
-
-// Event-related power. Left and Right alternate every 6 s, and a 10 Hz rhythm halves from
-// 0.5 to 3.5 s after each Left at C4 and after each Right at C3, as imagined fists do. The
-// last Right and End come too late for a whole epoch, and Pz is too slow for the bands.
-const LEFT = [3, 15, 27, 39];
-const RIGHT = [9, 21, 33, 45, 50];
-const imageryEdf = ({ left = 'Left', right = 'Right' } = {}) => {
-  const halved = (onsets, time) =>
-    onsets.some((onset) => time >= onset + 0.5 && time < onset + 3.5);
-  const rhythm = (label, onsets) => ({
-    label,
-    samples: 160,
-    value: (record, i) =>
-      Math.round(
-        (halved(onsets, record + i / 160) ? 400 : 800) * Math.sin((2 * Math.PI * 10 * i) / 160),
-      ),
-  });
-  const marks = [
-    ...LEFT.map((time) => [time, left]),
-    ...RIGHT.map((time) => [time, right]),
-    [51, 'End'],
-  ];
-  const tal = (record) =>
-    `+${record}\x14\x14\0${marks
-      .filter(([time]) => time === record)
-      .map(([time, text]) => `+${time}\x154.1\x14${text}\x14\0`)
-      .join('')}`;
-  return buildEdf(
-    [
-      rhythm('C3', RIGHT),
-      rhythm('C4', LEFT),
-      { label: 'Pz', samples: 50, value: () => 0 },
-      { label: 'EDF Annotations', samples: 40, tal },
-    ],
-    { records: 52, reserved: 'EDF+C' },
-  );
-};
-
-const powerNote = () => $('power-note').textContent;
-const figures = () => [...$('power-charts').querySelectorAll('figure')];
-const captions = () => figures().map((figure) => figure.querySelector('figcaption').textContent);
-// Each kind's row in a chart's key: its name, its events and its figure.
-const keyOf = (figure) =>
-  [...figure.querySelectorAll('tbody tr')].map((row) =>
-    [...row.cells].map(({ textContent }) => textContent),
-  );
-const decibels = (text) => Number.parseFloat(text.replace('−', '-'));
-const kindBoxes = () => [...$('power-kinds').querySelectorAll('input')];
-
-function nameChannels(text) {
-  $('power-channels').value = text;
-  $('power-channels').dispatchEvent(new window.Event('input'));
-}
-
-test('event-related power stays hidden for a recording without annotations', () => {
-  assert.equal($('recording-name').textContent, 'montage.edf');
-  assert.equal($('event-power').hidden, true);
-});
-
-test('event-related power offers each kind of annotation, closed until asked for', async (t) => {
-  const replace = t.mock.method($('power-kinds'), 'replaceChildren');
-  await open('imagery.edf', imageryEdf());
-  // Every annotation can be a kind of its own, too many to pass as arguments.
-  assert.equal(replace.mock.calls.at(-1).arguments.length, 1);
-  assert.equal($('event-power').hidden, false);
-  assert.equal($('event-power').open, false);
-  assert.deepEqual(
-    [...$('power-kinds').querySelectorAll('label')].map((label) => [
-      label.textContent,
-      label.style.getPropertyValue('--event'),
-      label.querySelector('input').checked,
-    ]),
-    [
-      ['Left', 'var(--event-2)', true],
-      ['Right', 'var(--event-1)', true],
-      ['End', 'var(--event-3)', true],
-    ],
-  );
-  assert.deepEqual(
-    [...$('power-band').options].map(({ textContent }) => textContent),
-    ['8 to 30 Hz', 'Mu 8 to 13 Hz', 'Beta 13 to 30 Hz'],
-  );
-  assert.deepEqual(
-    [...$('power-baseline').options].map(({ textContent }) => textContent),
-    ['1 s before', 'Left', 'Right', 'End'],
-  );
-  assert.equal($('power-channels').placeholder, "Cursor's row");
-
-  $('event-power').open = true;
-  await until(() => powerNote() !== '');
-  assert.equal(powerNote(), 'Point at a channel on the traces, or name channels here.');
-  assert.equal(figures().length, 0);
-});
-
-test('event-related power averages the events at the channels named', async () => {
-  nameChannels('C3 C4');
-  await until(() => figures().length === 2);
-  assert.deepEqual(captions(), ['C3', 'C4']);
-  assert.equal(powerNote(), 'From the traces as recorded');
-  const [c3, c4] = figures().map(keyOf);
-  assert.deepEqual(
-    c4.map(([kind, events]) => [kind, events]),
-    [
-      ['Left', '4'],
-      ['Right', '4'],
-      ['End', '0'],
-    ],
-  );
-  // The rhythm halves for the whole of 0.5 to 3.5 s, bar the smoothing at either end.
-  assert.ok(Math.abs(decibels(c4[0][2]) + 5.5) < 0.2, c4[0][2]);
-  assert.ok(Math.abs(decibels(c4[1][2])) < 0.2, c4[1][2]);
-  assert.ok(Math.abs(decibels(c3[0][2])) < 0.2, c3[0][2]);
-  assert.ok(Math.abs(decibels(c3[1][2]) + 5.5) < 0.2, c3[1][2]);
-  assert.equal(c4[2][2], '–');
-  assert.deepEqual(
-    [...figures()[1].querySelectorAll('thead th')].map(({ textContent }) => textContent),
-    ['Kind', 'Events', '0.5 to 3.5 s'],
-  );
-
-  // Each curve has the colour of its annotations and dashes of its own, in the key as well.
-  const lines = [...figures()[1].querySelectorAll('polyline')];
-  assert.equal(lines.length, 2);
-  assert.deepEqual(
-    lines.map((line) => [
-      line.style.getPropertyValue('--event'),
-      line.getAttribute('stroke-dasharray'),
-    ]),
-    [
-      ['var(--event-2)', 'none'],
-      ['var(--event-1)', '6 3'],
-    ],
-  );
-  const swatches = [...figures()[1].querySelectorAll('.power-swatch line')];
-  assert.deepEqual(
-    swatches.map((line) => line.getAttribute('stroke-dasharray')),
-    ['none', '6 3', '2 2'],
-  );
-  const labels = [...figures()[1].querySelectorAll('text')].map(({ textContent }) => textContent);
-  assert.deepEqual(labels, ['−10', '−5', '0', '5', '−1', '0', '1', '2', '3', '4 s']);
-
-  // Named channels hold, wherever the cursor rests.
-  press($('traces'), 'ArrowRight');
-  await wait(500);
-  assert.deepEqual(captions(), ['C3', 'C4']);
-  $('traces').dispatchEvent(new window.FocusEvent('blur'));
-});
-
-test('event-related power says which channel it can’t find or measure', async () => {
-  nameChannels('C4, Oz');
-  await until(() => figures().length === 1);
-  assert.equal(powerNote(), 'No channel named Oz.');
-  nameChannels('Pz');
-  await until(() => captions()[0] === 'Pz');
-  assert.equal(
-    figures()[0].querySelector('.note').textContent,
-    'Sampled too slowly for this band.',
-  );
-  assert.equal(figures()[0].querySelector('svg'), null);
-});
-
-test('event-related power can measure against another kind of annotation', async () => {
-  nameChannels('C3');
-  await until(() => captions()[0] === 'C3');
-  $('power-baseline').value = 'right';
-  $('power-baseline').dispatchEvent(new window.Event('change'));
-  // C3 is quieter during Right than before Left, so Left stands above it.
-  await until(() => decibels(keyOf(figures()[0])[0][2]) > 2);
-  assert.ok(decibels(keyOf(figures()[0])[0][2]) > 2);
-});
-
-test('event-related power needs a kind to average', async () => {
-  for (const box of kindBoxes()) box.click();
-  await until(() => figures().length === 0);
-  assert.equal(powerNote(), 'Choose annotations to average.');
-  kindBoxes()[0].click();
-  await until(() => figures().length === 1);
-  assert.deepEqual(
-    keyOf(figures()[0]).map(([kind]) => kind),
-    ['Left'],
-  );
-});
-
-test('event-related power follows the row the cursor rests on', async () => {
-  nameChannels('');
-  await until(() => powerNote().startsWith('Point'));
-  press($('traces'), 'ArrowRight');
-  press($('traces'), 'ArrowRight');
-  await until(() => captions()[0] === 'C3');
-  press($('traces'), 'ArrowDown');
-  await until(() => captions()[0] === 'C4');
-  // Passing over a row on the way somewhere else leaves the chart as it was.
-  press($('traces'), 'ArrowUp');
-  $('traces').dispatchEvent(new window.FocusEvent('blur'));
-  press($('traces'), 'ArrowRight');
-  press($('traces'), 'ArrowDown');
-  await wait(500);
-  assert.deepEqual(captions(), ['C4']);
-  $('traces').dispatchEvent(new window.FocusEvent('blur'));
-});
-
-test('event-related power measures the traces as drawn, and says so', async () => {
-  choose('highpass', '1');
-  await until(() => powerNote() === 'From the filtered traces');
-  assert.equal(powerNote(), 'From the filtered traces');
-  $('show-raw').click();
-  await until(() => powerNote() === 'From the traces as recorded');
-  assert.equal(powerNote(), 'From the traces as recorded');
-  $('show-raw').click();
-  choose('highpass', '');
-  await settled();
-});
-
-test('event-related power keeps its choices for the next recording', async () => {
-  await open('again.edf', imageryEdf());
-  assert.deepEqual(
-    kindBoxes().map(({ checked }) => checked),
-    [true, false, false],
-  );
-  assert.equal($('power-baseline').value, 'right');
-  // Kinds it hasn't seen start with every coloured kind chosen, and a baseline it can't find
-  // goes back to the second before.
-  await open('renamed.edf', imageryEdf({ left: 'T1', right: 'T2' }));
-  assert.deepEqual(
-    kindBoxes().map(({ checked }) => checked),
-    [true, true, true],
-  );
-  assert.equal($('power-baseline').value, '');
-});
-
-test('event-related power draws only the latest choice, however the runs overlap', async (t) => {
-  nameChannels('C3 C4');
-  await until(() => figures().length === 2);
-  // A clock that races, so that measuring pauses after every event.
-  let now = 0;
-  t.mock.method(performance, 'now', () => (now += 100));
-  t.mock.timers.enable({ apis: ['setTimeout'] });
-  const drawn = [];
-  const observer = new window.MutationObserver(() => drawn.push(captions()));
-  observer.observe($('power-charts'), { childList: true });
-  const hop = async () => {
-    for (let i = 0; i < 5; i += 1) await Promise.resolve();
-  };
-
-  // Mu starts measuring both channels, and pauses, and C4 alone overtakes it.
-  $('power-band').value = 'mu';
-  $('power-band').dispatchEvent(new window.Event('change'));
-  t.mock.timers.tick(60);
-  await hop();
-  nameChannels('C4');
-  for (let i = 0; i < 100; i += 1) {
-    t.mock.timers.tick(100);
-    await hop();
-  }
-  observer.disconnect();
-  assert.deepEqual(drawn, [['C4']]);
+  assert.ok(reading() > 20);
 });

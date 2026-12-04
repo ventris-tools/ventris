@@ -12,12 +12,34 @@
 
 import { channelType, isSensor } from './channels.js';
 
+// The choices each setting offers, in hertz. Every high-pass sits below every low-pass, so no
+// pair of choices leaves nothing to pass.
+export const SETTINGS = [
+  { key: 'highpass', label: 'High-pass', choices: [0.1, 0.5, 1, 2] },
+  { key: 'lowpass', label: 'Low-pass', choices: [15, 30, 40, 70] },
+  { key: 'notch', label: 'Notch', choices: [50, 60] },
+];
+
+export const NO_FILTERS = Object.freeze({ highpass: null, lowpass: null, notch: null });
+
+export const isOff = (settings) => SETTINGS.every(({ key }) => settings[key] === null);
+
+// The filter in a few words, such as "0.5 to 70 Hz · 50 Hz notch", or '' for none.
+export function describe({ highpass, lowpass, notch }) {
+  const parts = [];
+  if (highpass !== null && lowpass !== null) parts.push(`${highpass} to ${lowpass} Hz`);
+  else if (highpass !== null) parts.push(`${highpass} Hz high-pass`);
+  else if (lowpass !== null) parts.push(`${lowpass} Hz low-pass`);
+  if (notch !== null) parts.push(`${notch} Hz notch`);
+  return parts.join(' · ');
+}
+
 // How narrow the notch is: at 50 Hz it takes out about 1.7 Hz around the mains frequency.
 export const NOTCH_Q = 30;
 
 // A filter this close to half the sample rate is skipped. The signal holds little there, and
 // the bilinear transform squeezes the filter against it.
-export const NYQUIST_SHARE = 0.45;
+const NYQUIST_SHARE = 0.45;
 
 // The padding at each end lasts until every filter's ringing falls to this share of a step.
 const SETTLE = 1e-5;
@@ -29,14 +51,12 @@ const CHUNK = 65536;
 // screen stay in memory while a new one is made, and a tab that runs out can be lost.
 export const MAX_FILTER_SAMPLES = 1.5e8;
 
-// A second-order section. Its damping is √2 for a second-order Butterworth filter, and a
-// higher order cascades sections with the dampings its poles give, as js/erd.js does.
-export function butterworth(kind, cutoff, fs, damping = Math.SQRT2) {
+export function butterworth(kind, cutoff, fs) {
   const k = Math.tan((Math.PI * cutoff) / fs);
-  const norm = 1 / (1 + damping * k + k * k);
+  const norm = 1 / (1 + Math.SQRT2 * k + k * k);
   const b0 = kind === 'lowpass' ? k * k * norm : norm;
   const b1 = kind === 'lowpass' ? 2 * b0 : -2 * b0;
-  return [b0, b1, b0, 1, 2 * (k * k - 1) * norm, (1 - damping * k + k * k) * norm];
+  return [b0, b1, b0, 1, 2 * (k * k - 1) * norm, (1 - Math.SQRT2 * k + k * k) * norm];
 }
 
 export function notch(frequency, fs, q = NOTCH_Q) {

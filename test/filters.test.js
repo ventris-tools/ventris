@@ -2,11 +2,15 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   butterworth,
+  describe,
   filterRecording,
   filtfilt,
+  isOff,
+  NO_FILTERS,
   notch,
   padLength,
   sectionsFor,
+  SETTINGS,
   steadyState,
 } from '../js/filters.js';
 import { CASES } from './support/scipy-filters.js';
@@ -234,4 +238,25 @@ test('lets any other error through', () => {
       ),
     TypeError,
   );
+});
+
+const chosen = (highpass, lowpass, notch) => ({ highpass, lowpass, notch });
+
+test('offers high-pass choices that all sit below the low-pass ones', () => {
+  const choices = Object.fromEntries(SETTINGS.map(({ key, choices: list }) => [key, list]));
+  assert.ok(Math.max(...choices.highpass) < Math.min(...choices.lowpass));
+  assert.deepEqual(Object.keys(NO_FILTERS), Object.keys(choices));
+});
+
+test('says what the filter is in a few words', () => {
+  assert.equal(describe(chosen(0.5, 70, 50)), '0.5 to 70 Hz · 50 Hz notch');
+  assert.equal(describe(chosen(0.1, null, null)), '0.1 Hz high-pass');
+  assert.equal(describe(chosen(null, 40, 60)), '40 Hz low-pass · 60 Hz notch');
+  assert.equal(describe(chosen(null, null, 50)), '50 Hz notch');
+  assert.equal(describe(NO_FILTERS), '');
+});
+
+test('knows when every filter is off', () => {
+  assert.equal(isOff(NO_FILTERS), true);
+  assert.equal(isOff(chosen(null, null, 50)), false);
 });

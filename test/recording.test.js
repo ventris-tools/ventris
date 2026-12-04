@@ -1,16 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { parseCsv } from '../js/csv.js';
 import { demoRecording } from '../js/demo.js';
 import { parseEdf } from '../js/edf.js';
 import { NO_INFO, NO_SUBJECT } from '../js/recording.js';
-import { lslCsv } from './support/csv.js';
 import { buildEdf } from './support/edf.js';
 
 const KEYS = ['annotations', 'channels', 'duration', 'format', 'info', 'warnings'];
-
-// Details that only some readers give, each named in js/recording.js.
-const EXTRA_INFO = ['firstTime'];
 
 const tal = (record) => `+${record}\x14\x14\0+${record}.5\x14Spike\x14\0`;
 const readers = {
@@ -28,7 +23,6 @@ const readers = {
         },
       ),
     ),
-  CSV: () => parseCsv(lslCsv()),
   demo: demoRecording,
 };
 
@@ -58,7 +52,7 @@ for (const [name, read] of Object.entries(readers)) {
     const { info } = recording;
     for (const key of Object.keys(NO_INFO)) assert.ok(key in info, `info.${key}`);
     for (const key of Object.keys(info)) {
-      assert.ok(key in NO_INFO || EXTRA_INFO.includes(key), `info.${key} isn't in the shape`);
+      assert.ok(key in NO_INFO, `info.${key} isn't in the shape`);
     }
     assert.deepEqual(Object.keys(info.subject).sort(), Object.keys(NO_SUBJECT).sort());
   });

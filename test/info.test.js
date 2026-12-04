@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { demoRecording } from '../js/demo.js';
-import { timeStats } from '../js/dsp.js';
 import { NO_SUBJECT } from '../js/recording.js';
-import { infoGroups, timeRows } from '../js/info.js';
+import { infoGroups } from '../js/info.js';
 
 function recording(
   info = {},
@@ -46,17 +45,6 @@ test('shows the rows MNE always shows and hides what the file lacks', () => {
   assert.deepEqual(filters, [
     ['Highpass', '0 Hz'],
     ['Lowpass', '80 Hz'],
-  ]);
-});
-
-test('shows filters as unknown, and the first timestamp, for a CSV', () => {
-  const { acquisition, filters } = infoGroups(
-    recording({ highpass: null, lowpass: null, firstTime: 53704.78020002602 }),
-  );
-  assert.equal(lookup(acquisition)['First timestamp'], '53704.780 s');
-  assert.deepEqual(filters, [
-    ['Highpass', 'Unknown'],
-    ['Lowpass', 'Unknown'],
   ]);
 });
 
@@ -117,28 +105,6 @@ test('leaves the unit row out when no channel states one', () => {
   assert.deepEqual(infoGroups(recording({}, channels)).channels, [['EEG', '1']]);
 });
 
-test('formats time statistics with their unit', () => {
-  const rows = lookup(
-    timeRows(
-      timeStats([{ label: 'Cz', unit: 'uV', fs: 2, data: Float32Array.from([-1200, 1000]) }]),
-    ),
-  );
-  assert.equal(rows.Mean, '−100.0 µV');
-  assert.equal(rows.Minimum, '−1,200.0 µV');
-  assert.equal(rows['Peak to peak'], '2,200.0 µV');
-  assert.equal(rows['Highest SD'], 'Cz 1,100.0 µV');
-  assert.equal(rows['Flat channels'], '0');
-});
-
-test('leaves channel rows out when every channel is flat', () => {
-  const rows = timeRows(
-    timeStats([{ label: 'Cz', unit: 'uV', fs: 2, data: Float32Array.from([3, 3]) }]),
-  );
-  assert.ok(!labels(rows).includes('Lowest SD'));
-  assert.ok(!labels(rows).includes('Highest SD'));
-  assert.equal(lookup(rows)['Flat channels'], '1');
-});
-
 test('rounds both ends of a range of sample rates', () => {
   const channels = [
     { label: 'Fz', unit: 'uV', fs: 2560 / 3, data: new Float32Array(1) },
@@ -154,17 +120,6 @@ test('counts annotations when there are any', () => {
   assert.equal(rows([{ time: 1, duration: 0, text: 'T1' }]).Annotations, '1');
 });
 
-test('keeps small signals readable in larger units', () => {
-  const rows = lookup(
-    timeRows(
-      timeStats([{ label: 'Cz', unit: 'V', fs: 2, data: Float32Array.from([-2e-5, 3e-5]) }]),
-    ),
-  );
-  assert.equal(rows.Minimum, '−0.0000200 V');
-  assert.equal(rows.Maximum, '0.0000300 V');
-  assert.equal(rows['Peak to peak'], '0.0000500 V');
-});
-
 test('the demo says it is synthetic and fills every section', () => {
   const demo = demoRecording();
   const { general, acquisition, channels } = infoGroups(demo);
@@ -175,5 +130,4 @@ test('the demo says it is synthetic and fills every section', () => {
     ['EEG', '8'],
     ['Unit', 'µV'],
   ]);
-  assert.ok(timeRows(timeStats(demo.channels)).length > 0);
 });

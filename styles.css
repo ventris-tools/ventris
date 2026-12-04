@@ -29,12 +29,8 @@
   --accent: #2b6cb8;
   --on-accent: #ffffff;
   --error: #9b2c1c;
-  /* Annotation colours, one per kind, the same in both themes. Okabe-Ito hues, stepped so that
-     every two of them and --ink-2, which marks any further kinds, stay apart. */
-  --event-1: #0090df;
-  --event-2: #c25500;
-  --event-3: #008d66;
-  --event-4: #df50a8;
+  /* Annotation markers, the same in both themes. */
+  --event: #0090df;
   --font: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --text-xs: 0.72rem;
   --text-sm: 0.8rem;
@@ -43,19 +39,21 @@
   --text-xl: 1.3rem;
 }
 
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --paper: #171411;
-  --surface: #1f1b17;
-  --ink: #f2ece1;
-  --ink-2: #c4b9a8;
-  --line: #3a332b;
-  --control-line: #7a6f61;
-  --grid: #2d2822;
-  --trace: #e9e1d3;
-  --accent: #6ea8ec;
-  --on-accent: #0d1520;
-  --error: #f0a08c;
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --paper: #171411;
+    --surface: #1f1b17;
+    --ink: #f2ece1;
+    --ink-2: #c4b9a8;
+    --line: #3a332b;
+    --control-line: #7a6f61;
+    --grid: #2d2822;
+    --trace: #e9e1d3;
+    --accent: #6ea8ec;
+    --on-accent: #0d1520;
+    --error: #f0a08c;
+  }
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -92,7 +90,7 @@ button, select, input { font: inherit; }
 
 .viewer {
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr) 232px;
+  grid-template-columns: 184px minmax(0, 1fr) 232px;
   grid-template-rows: minmax(0, 1fr) auto;
   height: 100dvh;
 }
@@ -129,16 +127,11 @@ canvas { display: block; }
    It covers only the rows near the view, and traces.js moves it down the frame as it scrolls. */
 .traces { position: absolute; top: 0; left: 0; touch-action: pan-y; cursor: crosshair; }
 
-.cursor-row, .cursor-line, .zoom-box { position: absolute; top: 0; pointer-events: none; }
+.cursor-row, .cursor-line { position: absolute; top: 0; pointer-events: none; }
 
 .cursor-row { background: var(--grid); }
 
 .cursor-line { width: 1px; background: var(--accent); }
-
-.zoom-box {
-  border: 1px solid var(--accent);
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
-}
 
 /* The frame clips anything outside it, so the ring sits inside the canvas. */
 .traces:focus-visible { outline-offset: -2px; }
@@ -301,11 +294,6 @@ h3 {
 
 .help-link { margin-right: auto; }
 
-/* The switch shows where it will take you: a moon in light mode, a sun in dark. */
-.theme-toggle .to-light { display: none; }
-[data-theme="dark"] .theme-toggle .to-dark { display: none; }
-[data-theme="dark"] .theme-toggle .to-light { display: block; }
-
 .brand {
   display: inline-flex;
   align-items: center;
@@ -379,7 +367,7 @@ select {
 
 .button:disabled { color: var(--ink-2); cursor: not-allowed; opacity: 0.6; }
 
-.open-recording, .reset-zoom {
+.open-recording {
   min-height: 34px;
   padding: 0 8px;
   font-size: var(--text-sm);
@@ -400,11 +388,6 @@ select {
 }
 
 .filter-choice select { padding: 0 4px; font-size: var(--text-sm); }
-
-.show-raw { min-height: 34px; margin-top: 2px; padding: 0 8px; font-size: var(--text-sm); }
-
-/* Pressed, it turns dark, and its aria-pressed state and the status line say so too. */
-.show-raw[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--surface); }
 
 table { width: 100%; margin-top: 6px; border-collapse: collapse; }
 
@@ -488,100 +471,6 @@ th span {
 
 .annotations span { color: var(--ink-2); }
 
-.power-choices { display: grid; gap: 6px; color: var(--ink-2); font-size: var(--text-sm); }
-
-.power-choices select, .power-choices input { min-height: 30px; padding: 0 4px; font-size: var(--text-sm); }
-
-.power-choices input {
-  width: 100%;
-  min-width: 0;
-  border: 1px solid var(--control-line);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--ink);
-}
-
-.power-choices input::placeholder { color: var(--ink-2); }
-
-/* A recording with many kinds scrolls them, with room for the focus outline at the edges. */
-.power-kinds {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  max-height: 120px;
-  margin: -3px;
-  padding: 3px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-/* Each kind's mark is the colour of its annotations and its curve. */
-.power-kind {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 5px;
-  max-width: 100%;
-  min-height: 24px;
-  padding-left: 5px;
-  border-left: 3px solid var(--event);
-  color: var(--ink);
-  line-height: 1.3;
-  cursor: pointer;
-}
-
-.power-kind input { flex: none; width: 13px; height: 13px; margin: 0; accent-color: var(--accent); }
-
-.power-figure { margin: 12px 0 0; }
-
-.power-figure figcaption { color: var(--ink); font-size: var(--text-sm); font-weight: 500; }
-
-.power-figure .note { margin-top: 4px; font-size: var(--text-xs); }
-
-/* The curves are drawn in the annotation colours, on the background they're checked against. */
-.power-chart {
-  display: block;
-  width: 100%;
-  max-width: 320px;
-  height: auto;
-  margin-top: 4px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--surface);
-}
-
-.power-chart text { fill: var(--ink-2); font-family: var(--font); font-size: 9px; }
-
-.power-db { text-anchor: end; dominant-baseline: middle; }
-
-.power-time { text-anchor: middle; }
-
-.power-grid { stroke: var(--grid); }
-
-.power-zero, .power-onset { stroke: var(--ink-2); stroke-width: 0.8; }
-
-.power-onset { stroke-dasharray: 2 2; }
-
-.power-line { fill: none; stroke: var(--event); stroke-width: 1.6; stroke-linejoin: round; }
-
-.power-key { margin-top: 4px; }
-
-.power-key th, .power-key td {
-  width: auto;
-  padding: 2px 0 2px 8px;
-  font-size: var(--text-xs);
-  font-weight: 400;
-  line-height: 1.3;
-  text-align: right;
-  white-space: nowrap;
-}
-
-.power-key thead th { color: var(--ink-2); }
-
-.power-key :is(th, td):first-child { padding-left: 0; text-align: left; white-space: normal; }
-
-.power-swatch { width: 18px; height: 6px; margin-right: 6px; overflow: visible; vertical-align: middle; }
-
 .error { margin-top: 12px; color: var(--error); font-weight: 500; }
 
 noscript .error { margin: 16px; }
@@ -638,36 +527,6 @@ noscript .error { margin: 16px; }
 
 .dropzone span { color: var(--ink-2); font-size: var(--text-md); }
 
-.link-form { margin-top: 16px; }
-
-.link-head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0 12px;
-  color: var(--ink-2);
-  font-size: var(--text-sm);
-}
-
-.link-head a { color: var(--accent); }
-
-.link-row { display: flex; gap: 8px; margin-top: 6px; }
-
-.link-row input {
-  flex: 1;
-  min-width: 0;
-  min-height: 40px;
-  padding: 0 10px;
-  border: 1px solid var(--control-line);
-  border-radius: 8px;
-  background: var(--paper);
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--text-sm);
-}
-
-.link-status { margin-top: 6px; }
-
 .loader-note { margin-top: 12px; font-size: var(--text-md); }
 
 .loader-demo {
@@ -681,7 +540,7 @@ noscript .error { margin: 16px; }
 /* Help: the viewer's left panel holds the contents, and the text sits where the traces would. */
 .help {
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
+  grid-template-columns: 184px minmax(0, 1fr);
   background: var(--surface);
 }
 
@@ -805,9 +664,7 @@ kbd {
   .panel { border-inline: 0; }
   select, .open-recording, .stepper .button { min-height: 44px; }
   .close { width: 44px; min-height: 44px; }
-  .link-row input, .link-row .button { min-height: 44px; }
   .annotations button { min-height: 44px; }
-  .power-choices select, .power-choices input, .power-kind { min-height: 44px; }
   .panel-info { border-top: 1px solid var(--line); }
   .section > summary { min-height: 44px; }
 
@@ -824,9 +681,8 @@ kbd {
   .open-recording { flex: none; width: 140px; }
   .panel-controls .control { flex: 1 1 40%; }
   .panel-controls .filter-controls { flex-basis: 100%; }
-  .filter-choices { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .filter-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .filter-choice { grid-template-columns: none; gap: 4px; }
-  .show-raw { min-height: 44px; }
 
   .site-footer {
     flex-flow: row wrap;
@@ -871,7 +727,6 @@ kbd {
 
 /* Too narrow for two columns in a table: each label sits above what it explains. */
 @media (max-width: 560px) {
-  .filter-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .help-page :is(table, tbody, tr, th, td) { display: block; width: auto; }
   .help-page th { padding-bottom: 0; }
   .help-page td { padding-top: 2px; border-top: 0; }

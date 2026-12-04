@@ -2,7 +2,7 @@
 // groups of MNE's summary of a recording: general, acquisition, channels, filters.
 
 import { channelType } from './channels.js';
-import { amount, decimalsFor, formatClock, unitLabel } from './format.js';
+import { formatClock, unitLabel } from './format.js';
 
 const UNKNOWN = 'Unknown';
 const HANDS = { 1: 'Right', 2: 'Left', 3: 'Ambidextrous' };
@@ -10,9 +10,6 @@ const HANDS = { 1: 'Right', 2: 'Left', 3: 'Ambidextrous' };
 const rate = (value) => Math.round(value * 100) / 100;
 
 const hertz = (value) => `${rate(value)} Hz`;
-
-// A CSV says nothing about filtering, where an EDF header with none means none.
-const cutoff = (value) => (value === null ? UNKNOWN : hertz(value));
 
 // A row that only appears when the file has the value.
 const optional = (label, value, suffix = '') =>
@@ -51,8 +48,6 @@ export function infoGroups({ channels, duration, format, info, annotations }) {
       ['Sample rate', lowest === highest ? hertz(highest) : `${rate(lowest)} to ${hertz(highest)}`],
       ['Time points', Math.round(duration * highest).toLocaleString('en-US')],
       ['Format', format],
-      // The clock of a Lab Streaming Layer recording, which lines up files from one session.
-      ...optional('First timestamp', info.firstTime?.toFixed(3) ?? null, ' s'),
       ...optional('Annotations', annotations.length || null),
     ],
     channels: [
@@ -60,25 +55,9 @@ export function infoGroups({ channels, duration, format, info, annotations }) {
       ...optional(units.length > 1 ? 'Units' : 'Unit', units.join(', ') || null),
     ],
     filters: [
-      ['Highpass', cutoff(info.highpass)],
-      ['Lowpass', cutoff(info.lowpass)],
+      ['Highpass', hertz(info.highpass)],
+      ['Lowpass', hertz(info.lowpass)],
       ...optional('Notch', info.notch === null ? null : hertz(info.notch)),
     ],
   };
-}
-
-export function timeRows({ unit, mean, deviation, minimum, maximum, quietest, loudest, flat }) {
-  const decimals = decimalsFor(maximum - minimum);
-  const measure = (value) => amount(value, unit, decimals);
-  const channel = (found) => found && `${found.label} ${measure(found.deviation)}`;
-  return [
-    ['Mean', measure(mean)],
-    ['Minimum', measure(minimum)],
-    ['Maximum', measure(maximum)],
-    ['Peak to peak', measure(maximum - minimum)],
-    ['Overall SD', measure(deviation)],
-    ...optional('Lowest SD', channel(quietest)),
-    ...optional('Highest SD', channel(loudest)),
-    ['Flat channels', String(flat)],
-  ];
 }
