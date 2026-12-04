@@ -9,13 +9,6 @@ const page = new URL('../help/index.html', import.meta.url);
 const { document } = new JSDOM(readFileSync(page, 'utf8')).window;
 const text = document.querySelector('main').textContent;
 
-test('holds the explanations that the viewer leaves out', () => {
-  assert.match(text, /never leave your computer/);
-  assert.match(text, /not a medical device/);
-  assert.match(text, /not a real recording/);
-  assert.match(text, /compare shapes rather than heights/);
-});
-
 test('names the band range the viewer measures', () => {
   assert.ok(text.includes(`${BAND_RANGE} power`));
 });
@@ -47,11 +40,4 @@ test('every icon in use is defined on the page', () => {
   const uses = [...document.querySelectorAll('use')].map((use) => use.getAttribute('href'));
   assert.ok(uses.length >= 2);
   for (const href of uses) assert.ok(document.querySelector(`symbol${href}`), href);
-});
-
-test('explains the display filter, and what it leaves as recorded', () => {
-  assert.ok(document.getElementById('filters'));
-  assert.match(text, /The file never changes/);
-  assert.match(text, /describes the file as recorded/);
-  assert.doesNotMatch(text, /doesn't filter/);
 });

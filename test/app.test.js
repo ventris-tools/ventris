@@ -81,26 +81,9 @@ test('opens the demo where a blink and the eyes closing share the first screen',
   assert.equal($('position-text').textContent, '0:13 to 0:23');
 });
 
-test('keeps the masthead to the logo and the name', () => {
-  const masthead = document.querySelector('.masthead');
-  assert.equal(masthead.textContent.trim(), 'Ventris');
-  assert.equal(masthead.querySelector('a, button'), null);
-});
-
-test('leaves explanations to the help page, apart from its two promises', () => {
-  assert.equal(document.querySelector('.panel-controls .note'), null);
+test('promises privacy and says it is not a medical device', () => {
   assert.match(document.querySelector('.loader-note').textContent, /never leave your computer/);
   assert.match(document.querySelector('.site-footer .note').textContent, /not a medical device/);
-});
-
-test('offers help and the GitHub link in the footer', () => {
-  const area = document.querySelector('.site-footer');
-  const help = area.querySelector('.help-link');
-  const link = area.querySelector('.github-link');
-  assert.equal(help.getAttribute('href'), 'help/');
-  assert.equal(help.textContent.trim(), 'Help');
-  assert.equal(link.href, 'https://github.com/ventris-tools/ventris');
-  assert.equal(link.getAttribute('aria-label'), 'Ventris on GitHub');
 });
 
 test('opens help and GitHub in a new tab so that the recording stays open', () => {

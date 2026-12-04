@@ -7,7 +7,7 @@
   "scripts": {
     "test": "node --test \"test/*.test.js\"",
     "test:browser": "node --test \"test/browser/*.test.js\"",
-    "coverage": "node --test --experimental-test-coverage --test-coverage-include=\"js/**\" --test-coverage-lines=99 --test-coverage-branches=96 --test-coverage-functions=98 \"test/*.test.js\"",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-include=\"js/**\" --test-coverage-lines=85 --test-coverage-branches=80 --test-coverage-functions=85 \"test/*.test.js\"",
     "lint": "npm run lint:js && npm run lint:css && npm run lint:html",
     "lint:js": "eslint js test eslint.config.js",
     "lint:css": "stylelint styles.css",

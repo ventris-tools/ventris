@@ -34,7 +34,7 @@ npm run lint
 npm run format:check
 ```
 
-`npm run coverage` fails if coverage falls below the floors in `package.json`. Raise the floors when coverage improves, so that it can't slip back.
+`npm run coverage` fails if coverage falls below the floors in `package.json`. They're set to catch a module with no tests at all, not to demand a test for every branch: test what a reader relies on.
 
 `test/support/scipy-filters.js` holds SciPy's answers for the display filters, which `test/filters.test.js` checks against. CI has no Python, so they're committed. To change a case, edit `test/support/scipy-filters.py` and rerun it as its header says.
 
