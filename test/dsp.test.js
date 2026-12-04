@@ -97,6 +97,19 @@ test('the demo shows more alpha while its eyes are closed', () => {
   assert.ok(closed > open * 1.5, `open ${open}, closed ${closed}`);
 });
 
+test('the demo loses mu over the hand area opposite an imagined hand', () => {
+  const { channels } = demoRecording();
+  const alpha = (label, start) =>
+    measure(
+      channels.filter((channel) => channel.label === label),
+      start,
+      2.5,
+    ).shares[index('Alpha')];
+  // Imagery starts at 0:44 for the left hand and 0:52 for the right.
+  assert.ok(alpha('C4', 45.5) < alpha('C3', 45.5) * 0.75);
+  assert.ok(alpha('C3', 53.5) < alpha('C4', 53.5) * 0.75);
+});
+
 test('the demo is identical every time', () => {
   assert.deepEqual(demoRecording().channels, demoRecording().channels);
 });

@@ -1,28 +1,42 @@
 // The synthetic recording that Ventris opens on. Alpha rhythm grows at the back of the
-// head between 20 and 40 seconds, which is what closing your eyes does. It contains no
-// real person's data: its details are made up, and its format says it is synthetic.
+// head between 20 and 40 seconds, which is what closing your eyes does. Then come four
+// motor imagery trials. The mu rhythm over the hand areas, C3 and C4, weakens on the side
+// opposite an imagined hand, and strengthens a little while feet or tongue are imagined
+// (Pfurtscheller and others, NeuroImage 31, 2006). It contains no real person's data: its
+// details are made up, and its format says it is synthetic.
 
 import { NO_INFO, NO_SUBJECT } from './recording.js';
 
 const SAMPLE_RATE = 256;
-const SECONDS = 60;
-const BLINKS = [6, 14, 47, 55];
+const SECONDS = 80;
+const BLINKS = [6, 14, 49, 65];
 const EYES_CLOSED = 20;
 const EYES_OPEN = 40;
+
+// Each trial's cue, and the mu rhythm over each side of the head while it is imagined, as a
+// share of its level at rest. Imagery lasts four seconds from the cue.
+const IMAGERY_SECONDS = 4;
+const IMAGERY = [
+  { time: 44, text: 'Left hand', left: 0.9, right: 0.2 },
+  { time: 52, text: 'Right hand', left: 0.2, right: 0.9 },
+  { time: 60, text: 'Feet', left: 1.4, right: 1.4 },
+  { time: 68, text: 'Tongue', left: 1.3, right: 1.3 },
+];
 
 // Where the viewer opens, so that a blink and the eyes closing share the first screen.
 export const DEMO_START = 13;
 
-// Label, closeness to the back of the head, closeness to the eyes.
+// Label, closeness to the back of the head, closeness to the eyes, closeness to the hand
+// area, and side of the head.
 const MONTAGE = [
-  ['Fp1', 0.1, 1],
-  ['Fp2', 0.1, 1],
-  ['C3', 0.4, 0.15],
-  ['C4', 0.4, 0.15],
-  ['P3', 0.8, 0],
-  ['P4', 0.8, 0],
-  ['O1', 1, 0],
-  ['O2', 1, 0],
+  ['Fp1', 0.1, 1, 0, 'left'],
+  ['Fp2', 0.1, 1, 0, 'right'],
+  ['C3', 0.4, 0.15, 1, 'left'],
+  ['C4', 0.4, 0.15, 1, 'right'],
+  ['P3', 0.8, 0, 0.25, 'left'],
+  ['P4', 0.8, 0, 0.25, 'right'],
+  ['O1', 1, 0, 0, 'left'],
+  ['O2', 1, 0, 0, 'right'],
 ];
 
 // mulberry32 by Tommy Ettinger, in the public domain (CC0):
@@ -42,9 +56,22 @@ function smoothStep(from, to, value) {
   return x * x * (3 - 2 * x);
 }
 
+// The mu rhythm over one side of the head, as a share of its level at rest. It changes
+// about half a second after a cue and is back a second after the imagery ends.
+function muLevel(side, t) {
+  let level = 1;
+  for (const trial of IMAGERY) {
+    const imagining =
+      smoothStep(trial.time + 0.5, trial.time + 1.5, t) *
+      (1 - smoothStep(trial.time + IMAGERY_SECONDS, trial.time + IMAGERY_SECONDS + 1, t));
+    level += (trial[side] - 1) * imagining;
+  }
+  return level;
+}
+
 export function demoRecording() {
   const total = SAMPLE_RATE * SECONDS;
-  const channels = MONTAGE.map(([label, posterior, frontal], index) => {
+  const channels = MONTAGE.map(([label, posterior, frontal, motor, side], index) => {
     const random = randomSource(1952 + index);
     const data = new Float32Array(total);
     const phase = random() * 0.6;
@@ -58,12 +85,15 @@ export function demoRecording() {
       const waxing = 0.75 + 0.25 * Math.sin(2 * Math.PI * 0.4 * t + index);
       const alpha =
         posterior * (5 + 38 * eyesClosed) * waxing * Math.sin(2 * Math.PI * 10 * t + phase);
+      const muWaxing = 0.8 + 0.2 * Math.sin(2 * Math.PI * 0.3 * t + 2 * index);
+      const mu =
+        motor * 14 * muLevel(side, t) * muWaxing * Math.sin(2 * Math.PI * 11 * t + phase * 5);
       const beta = (3 - 1.5 * posterior) * Math.sin(2 * Math.PI * 21 * t + phase * 3);
       let blink = 0;
       for (const time of BLINKS) {
         blink += frontal * 130 * Math.exp(-(((t - time) / 0.11) ** 2));
       }
-      data[i] = drift + alpha + beta + blink + (random() - 0.5) * 5;
+      data[i] = drift + alpha + mu + beta + blink + (random() - 0.5) * 5;
     }
     return { label, unit: 'uV', fs: SAMPLE_RATE, data };
   });
@@ -71,6 +101,7 @@ export function demoRecording() {
     ...BLINKS.map((time) => ({ time, duration: 0, text: 'Blink' })),
     { time: EYES_CLOSED, duration: 0, text: 'Eyes closed' },
     { time: EYES_OPEN, duration: 0, text: 'Eyes open' },
+    ...IMAGERY.map(({ time, text }) => ({ time, duration: IMAGERY_SECONDS, text })),
   ].sort((a, b) => a.time - b.time);
   return {
     format: 'Synthetic',
@@ -83,7 +114,7 @@ export function demoRecording() {
       date: '2026-03-02',
       time: '09:30:00',
       subject: { ...NO_SUBJECT, id: 'sub-01', hand: 1 },
-      project: 'Resting state',
+      project: 'Motor imagery',
       experimenter: 'Ventris',
       // Generated without filtering.
       highpass: 0,

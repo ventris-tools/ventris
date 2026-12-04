@@ -8,7 +8,7 @@ Open an EDF or EDF+ file to see its signals, frequency bands, annotations and he
 
 [![Ventris showing eight EEG channels, with frequency band shares and recording details beside the traces](docs/screenshot.png)](https://ventris-tools.github.io/ventris/)
 
-*The demo is synthetic: a blink shows in Fp1 and Fp2, and alpha builds at the back of the head when the eyes close at 0:20.*
+*The demo is synthetic: a blink shows in Fp1 and Fp2, alpha builds at the back of the head when the eyes close at 0:20, and four motor imagery trials follow from 0:44.*
 
 ## What it's for
 
@@ -17,7 +17,7 @@ Ventris is the quick look before MNE-Python, EEGLAB or FieldTrip: what's in this
 - **Check a session while you can still redo it.** Spot flat channels, noisy channels and artifacts. A display filter looks past drift and mains hum, and never changes the file.
 - **Size up a dataset you didn't record.** Read its sample rate, channels, filters and duration before you write any code. EDF header fields follow MNE-Python's reader, so they usually match `mne.io.read_raw_edf`.
 - **Find your events.** Jump between annotations and check that they line up with the signal.
-- **Teach.** The demo shows a blink and eyes-closed alpha, with nothing for students to install.
+- **Teach.** The demo shows a blink, eyes-closed alpha and the mu rhythm weakening over the hand area opposite an imagined hand, with nothing for students to install.
 
 The [help page](https://ventris-tools.github.io/ventris/help/) explains each panel and what it measures.
 
