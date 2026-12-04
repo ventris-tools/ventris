@@ -50,7 +50,7 @@ npm run format:check
 | `js/edf.js` | Reads EDF and EDF+ files |
 | `js/open-worker.js` | Reads a file in a worker, so the page stays responsive, and measures each channel's spread and baseline |
 | `js/channels.js` | Reads the kind of each channel from its label |
-| `js/dsp.js` | Computes power spectra, band shares and time statistics |
+| `js/dsp.js` | Computes power spectra and band shares |
 | `js/filters.js` | Filters the traces for display: a high-pass, a low-pass and a mains notch |
 | `js/format.js` | Writes times and amounts for the interface |
 | `js/info.js` | Builds the rows of the details panel |
